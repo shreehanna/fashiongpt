@@ -25,6 +25,16 @@ def _v(name, fallback):
     return html.escape((os.environ.get(name) or '').strip() or fallback)
 
 
+def _site():
+    """The site's address as people see it: the custom domain once PUBLIC_URL is set to it, else this request's host."""
+    from urllib.parse import urlparse
+    try:
+        from flask import request
+        return urlparse(os.environ.get('PUBLIC_URL') or '').netloc or request.host
+    except Exception:
+        return 'fashiongpt-f0vi.onrender.com'
+
+
 def _ctx():
     return {
         'brand': 'E&amp;L',
@@ -32,7 +42,7 @@ def _ctx():
         'email': _v('CONTACT_EMAIL', '[CONTACT_EMAIL not set]'),
         'phone': _v('CONTACT_PHONE', '[CONTACT_PHONE not set]'),
         'address': _v('CONTACT_ADDRESS', '[CONTACT_ADDRESS not set]'),
-        'site': 'fashiongpt-f0vi.onrender.com',
+        'site': _site(),
         'm': f"{PRICES['monthly']:,}", 'y': f"{PRICES['yearly']:,}",
         'um': f"{intl_prices()['monthly']:.2f}", 'uy': f"{intl_prices()['yearly']:.2f}",
         'free': FREE_PER_DAY, 'cap': PRO_PER_DAY,

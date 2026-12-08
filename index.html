@@ -2782,7 +2782,7 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
     </div>
     <div class="sc-link-wrap">
       <strong>Share link</strong>
-      <span id="sc-link">fashiongpt-f0vi.onrender.com</span>
+      <span id="sc-link"></span>
     </div>
     <div class="sc-actions">
       <button class="btn-primary" style="flex:1" onclick="copyShareLink()">Copy link</button>
@@ -4303,13 +4303,16 @@ function openShareCard() {
       <span class="sc-item-brand">${item.brand}</span>
     </div>
   `).join('');
+  const link = document.getElementById('sc-link'); if (link) link.textContent = siteHost();
   document.getElementById('share-overlay').classList.add('active');
 }
 function closeShareCard() {
   document.getElementById('share-overlay').classList.remove('active');
 }
+// the site's own address, whatever it is (a custom domain once one is set up, or the onrender.com one)
+function siteHost() { return location.host; }
 function copyShareLink() {
-  const url = 'https://fashiongpt-f0vi.onrender.com';
+  const url = location.origin;
   try {
     navigator.clipboard.writeText(url).then(() => {
       const btn = document.querySelector('.sc-actions .btn-primary');
@@ -4442,7 +4445,7 @@ async function shareAsImage() {
   ctx.fillStyle = FG3;
   ctx.font = '300 10px Jost, Futura, system-ui, sans-serif';
   ctx.letterSpacing = '0.5px';
-  ctx.fillText('fashiongpt-f0vi.onrender.com', 24, fy + 30);
+  ctx.fillText(siteHost(), 24, fy + 30);
   ctx.fillStyle = ACC;
   ctx.font = '400 10px Jost, Futura, system-ui, sans-serif';
   const by = '✦ Styled by ' + ((window._activeStylist||'ella')==='leon' ? 'Léon' : 'Ella');
@@ -4450,7 +4453,7 @@ async function shareAsImage() {
 
   // Download
   const link = document.createElement('a');
-  const slug = (outfit.look_name || 'fashiongpt-look').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  const slug = (outfit.look_name || 'el-look').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
   link.download = `${slug}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
