@@ -3297,13 +3297,16 @@ function selectCurrency(c) {
 }
 
 // ── Generate outfit ──
-// ── Indian occasions get real ethnic wear ──
-// Festive and wedding-function occasions (or the Traditional / Ethnic dress code) send the
-// stylist an explicit brief, so it stops dressing Diwali in high-street western brands.
+// ── Western by default; Indian wear only when asked for ──
+// Weddings, receptions, engagements, sangeets, mehendis and haldis get Western wear unless the person asks for Indian
+// wear: the Traditional / Ethnic dress code, words like ethnic / traditional / desi / Indian wear, an Indian garment by
+// name, or an Indian festival or puja (Diwali in high-street western wear would be the odd one out). Same list as
+// looks.py's INDIAN_WEAR on the server.
 const ETHNIC_OCCASIONS = ['diwali','deepavali','navratri','garba','dandiya','durga puja','puja','pooja','eid',
-  'holi','pongal','onam','ugadi','vishu','lohri','baisakhi','karva chauth','teej','rakhi','raksha bandhan',
-  'ganesh chaturthi','janmashtami','sangeet','mehendi','mehndi','haldi','shaadi','indian wedding',
-  'indian festive','temple','ethnic','traditional'];
+  'holi','pongal','onam','ugadi','vishu','lohri','baisakhi','karva chauth','karwa chauth','teej','rakhi','raksha bandhan',
+  'ganesh chaturthi','janmashtami','indian festive','temple','ethnic','traditional','desi',
+  'indian wear','indian outfit','indian attire','indian clothes','indian look','lehenga','saree','sari','sherwani',
+  'kurta','kurti','anarkali','sharara','gharara','bandhgala','salwar','churidar','dhoti','indo-western','indo western'];
 function wantsEthnic(occasion, dresscode) {
   const dc = (dresscode || '').toLowerCase();
   if (dc && dc !== 'no dress code') return /ethnic|traditional/.test(dc);
@@ -3636,7 +3639,11 @@ async function requestLook(url, body, onStart) {
     }
     else if (ev.t === 'restart' && live) {
       live.items = []; live.anchors = []; live.cards = [];
-      beginResults({ look_name: 'Ella is restyling…', ella_note: 'That look has been given to someone before, so Ella is starting over with new pieces.', items: live.items });
+      const offBudget = ev.why === 'budget';
+      beginResults({ look_name: 'Ella is restyling…', ella_note: offBudget
+        ? `A few pieces weren’t ${ev.budget === 'luxury' ? 'luxury' : ev.budget === 'midrange' ? 'midrange' : 'everyday'} pieces, so Ella is swapping them to match your budget.`
+        : ev.why === 'indian' ? 'You didn’t ask for Indian wear, so Ella is restyling it in Western pieces.'
+        : 'That look has been given to someone before, so Ella is starting over with new pieces.', items: live.items });
       setLiveWriting('Ella is choosing new pieces…');
     }
     else if (ev.t === 'done') look = ev.look;
@@ -3915,7 +3922,8 @@ async function findShopLinks(items, anchors) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currency: state.currency, items: todo.map(i => ({ brand: items[i].brand, name: items[i].name, category: items[i].category || '',
-                                                                               store: items[i].store || '', worn: items[i].worn ? 1 : 0 })) }),
+                                                                               store: items[i].store || '', worn: items[i].worn ? 1 : 0,
+                                                                               url: /^https:\/\//.test(items[i].url || '') ? items[i].url : '' })) }),
         signal: ctrl.signal
       });
       clearTimeout(timer);
@@ -4659,6 +4667,7 @@ async function submitDupeLook() {
   if (!words && !dupePhoto) { dupeError('Describe the look, or add a photo of it.'); return; }
   dupeError('');
   let inspoLook = words;
+  let photoPieces = null;
   closeDupeLook();
   goTo('screen-generating');
   if (dupePhoto) {
@@ -4666,6 +4675,7 @@ async function submitDupeLook() {
     try {
       const seen = await api('/api/describe-outfit', { image: dupePhoto, note: words });
       inspoLook = words ? `${words}. In their photo: ${seen.summary}` : `the outfit in their photo: ${seen.summary}`;
+      photoPieces = Array.isArray(seen.pieces) ? seen.pieces : null;   // each with real look-alikes (Google Lens)
       track('dupe_photo');
     } catch (err) {
       goTo('screen-landing'); openDupeLook();
@@ -4677,6 +4687,7 @@ async function submitDupeLook() {
     const data = await requestLook('/api/outfit', {
         mode: 'dupe',
         inspo_look: inspoLook.slice(0, 1500),
+        photo_pieces: photoPieces,
         gender: state.gender,
         budget: state.budget,
         currency: state.currency,
@@ -9076,7 +9087,7 @@ async function jvuStartLook() {
   if (q.gender) selectGender(q.gender);
   if (q.celeb) state.celeb = q.celeb;
   else if (!state.character) state.celeb = 'No specific muse';
-  state.era = '';                               // the occasion decides: Indian festive wear for a sangeet, UES glam otherwise
+  state.era = '';                               // the occasion decides: Indian festive wear for Diwali or a puja, UES glam otherwise
   selectMode(q.mode || 'discover');
   jvu.step = 'working';
   jvuEarPause(true);

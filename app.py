@@ -11,6 +11,7 @@ from brand_atlas import ATLAS, TIER_FOR_BUDGET
 import re
 from pro import owner_request, refund_look
 from looks import create_unique, stream_unique, RepeatError, STYLE_MODEL   # every look checked against every look ever given
+from looks import wants_indian, TIER_EXAMPLES
 from alerts import watch_claude, voice_result, voice_problem, ServiceDown, bp as alerts_bp   # tells the owner when an API runs low
 from growth import sign_look, track, bp as growth_bp   # shareable "Rate my fit" links, boards, challenge, stats
 import daily                                            # today's fit, Sunday Edit, characters, reels
@@ -35,11 +36,39 @@ def _strip_fences(text):
     return t
 
 
+
+def dupe_look_alikes(photo):
+    """Dupe a look from a photo: the pieces Ella saw in it, each with the real products that look like it (Google Lens
+    on the cut-out, from /api/describe-outfit), and how to use them. '' when there was no photo."""
+    if not isinstance(photo, list) or not photo:
+        return ''
+    clip = lambda v, n: ' '.join(str(v or '').split())[:n]
+    lines = []
+    for p in photo[:8]:
+        if not isinstance(p, dict) or not p.get('description'):
+            continue
+        line = f"- {clip(p.get('category'), 40)}: {clip(p.get('description'), 180)}"
+        for m in [m for m in (p.get('matches') or []) if isinstance(m, dict)][:4]:
+            url = clip(m.get('url'), 400)
+            if url.startswith('https://'):
+                price = clip(m.get('price'), 24)
+                line += f"\n    look-alike: \"{clip(m.get('title'), 120)}\" at {clip(m.get('store'), 50)}{', ' + price if price else ''} | url: {url}"
+        lines.append(line)
+    if not lines:
+        return ''
+    return ("\n\nTHE PIECES IN THEIR PHOTO, each with real products that LOOK like it (found by Google Lens from the photo "
+            "itself, so they match its shape and details, not just its name):\n" + '\n'.join(lines) +
+            "\n\nFor each piece: if one of its look-alikes fits the budget, use it: copy its exact title as \"name\", "
+            "its brand, its store as \"store\" and its url as \"url\". If none fits the budget, choose a piece that "
+            "looks the same (same shape, colour and the detail that makes it recognisable, like crystal fringe or a "
+            "frame clasp) from the budget's brands, and leave \"url\" empty. Never swap a piece for a different style.")
+
+
 class LiveLook:
     """Reads Ella's answer while she writes it and says what changed: the name and her note as they
     grow, the piece she's on (field by field), and each piece once it's finished. Only the new part of
     the text is looked at each time, so it stays cheap on Render's small CPU."""
-    FIELDS = ('category', 'name', 'brand', 'store', 'price', 'description')
+    FIELDS = ('category', 'name', 'brand', 'store', 'price', 'description', 'url')
     _KEY = re.compile(r'"(\w+)"\s*:\s*"')
 
     def __init__(self):
@@ -215,9 +244,10 @@ def look_response(data, prompt, max_tokens, image_url=None):
                         yield _line(ev)
                 elif kind == 'status':           # still reading up on the muse: say so
                     yield _line({'t': 'status', 'text': str(payload)[:140]})
-                elif kind == 'restart':          # that was a repeat: Ella starts over
+                elif kind == 'restart':          # a repeat, or pieces off the budget: Ella starts over
                     live = LiveLook()
-                    yield _line({'t': 'restart'})
+                    why = payload.get('why') if isinstance(payload, dict) else 'repeat'
+                    yield _line({'t': 'restart', 'why': why, 'budget': payload.get('budget') if isinstance(payload, dict) else ''})
                 else:
                     yield _line({'t': 'done', 'look': _finished(data, payload)})
                     return
@@ -247,6 +277,8 @@ def get_outfit():
     mode = data.get('mode', 'discover')
     budget = data.get('budget', 'everyday')
     currency = data.get('currency', 'INR')
+    # Western wear unless they asked for Indian wear (dress code, the words, or an Indian festival): see looks.wants_indian
+    data['_indian'] = wants_indian(data.get('occasion'), data.get('schedule'), data.get('era'), data.get('dresscode'))
     region_note = prompt_note(data)   # only what this shopper can buy in their country
     gender = data.get('gender', 'women')
     style_profile = data.get('style_profile', '')
@@ -386,13 +418,14 @@ Include 5-7 items."""
 
     if mode == 'dupe':
         inspo_look = data.get('inspo_look', '')
+        alike_note = dupe_look_alikes(data.get('photo_pieces'))
         dupe_prompt = f"""You are Ella, a Gossip Girl-coded AI fashion stylist.
 
 The user wants an affordable DUPE for this celebrity/editorial look: "{inspo_look}"
 
 Budget: {budget} ({brands})
 Currency: {currency} (price range per piece: {price_guide}){region_note}
-Styling for: {gender}
+Styling for: {gender}{alike_note}
 
 Deconstruct the original look and recreate its essence — the silhouette, color story, and vibe — at {budget} budget using {brands}. Make it wearable for real life, not just editorial.
 
@@ -407,7 +440,8 @@ Return ONLY valid JSON:
       "brand": "exact brand name",
       "store": "website to buy it from in the shopper's country, as a bare domain like zara.com",
       "price": "price with currency symbol",
-      "description": "one sentence on why this dupes the original piece"
+      "description": "one sentence on why this dupes the original piece",
+      "url": "the look-alike's url when you used one of them, otherwise \"\""
     }}
   ],
   "styling_notes": {{
@@ -518,6 +552,28 @@ styling_notes should cover: grooming (hair + beard direction), watch/accessory c
     shop_country = country_name or "the shopper's country"
     atlas = atlas_pool(data)
     atlas_tier = TIER_FOR_BUDGET.get(budget, 'affordable')
+    indian = bool(data.get('_indian'))
+    wear_line = ("Indian wear, because the user asked for it: dress them in Indian or Indo-western wear that suits the aesthetic."
+                 if indian else
+                 "Western wear. The user did not ask for Indian wear, so even for a wedding, reception, engagement, sangeet, "
+                 "mehendi or haldi: no lehenga, saree, sherwani, kurta, anarkali, sharara, bandhgala or any other Indian garment, "
+                 "and no labels that mainly sell Indian wear.")
+    in_india = str(data.get('country') or '').upper()[:2] == 'IN'
+    local = {'everyday': (', Libas, Biba, W, Global Desi' if indian else ', Westside, Snitch, Max Fashion') if in_india else '',
+             'midrange': (', Label Ritu Kumar, Suta, Kalki Fashion, Tasva' if indian else ', AND, Nicobar, Rare Rabbit, Andamen') if in_india else '',
+             'luxury': (', Sabyasachi, Manish Malhotra, Tarun Tahiliani, Anamika Khanna' if indian else ', Gaurav Gupta, Amit Aggarwal') if in_india else ''}
+    tier_rule = {
+        'everyday': f"EVERYDAY means high-street prices: {TIER_EXAMPLES['everyday']}{local['everyday']} and similar. Every piece, shoes, bag "
+                    f"and jewellery included, must come from an everyday brand and cost about {price_guide}. No midrange labels "
+                    f"(Massimo Dutti, COS, & Other Stories, Coach, Michael Kors, Tommy Hilfiger) and never a designer or luxury "
+                    f"label, not even for one accessory.",
+        'midrange': f"MIDRANGE means contemporary and premium high-street labels: {TIER_EXAMPLES['midrange']}{local['midrange']} and "
+                    f"similar, about {price_guide} a piece. Never a luxury or designer house (Gucci, Prada, Dior, Louis Vuitton, "
+                    f"Chanel), not even for one accessory.",
+        'luxury': f"LUXURY means designer and luxury houses only: {TIER_EXAMPLES['luxury']}{local['luxury']} and similar, about "
+                  f"{price_guide} a piece. Never a high-street or fast-fashion brand (no Zara, H&M, Mango, Uniqlo, Marks & Spencer) "
+                  f"and no midrange labels (Massimo Dutti, COS, Coach, Michael Kors), not even for basics or accessories.",
+    }.get(budget, '')
     atlas_total, atlas_countries = len(ATLAS), len({c for _, c, _, _ in ATLAS})   # always the list's real size
     rule = country_rule(data)
     extra_context = ('\n\n' + rule if rule else '') + (gender_instruction if gender != 'women' else '') + \
@@ -558,6 +614,10 @@ Styling mode: {mode_label}
 
 Budget: {budget}: about {price_guide} per piece. Typical labels at this budget: {brands}
 
+Budget tier (strict, for every piece): {tier_rule}
+
+Western or Indian wear: {wear_line}
+
 Currency: {currency}
 
 Shopping country: {shop_country}
@@ -569,7 +629,7 @@ Number of looks requested: {look_count}
 Brand Atlas ({atlas_tier} tier, for a shopper in {shop_country}):
 {atlas}
 
-The Brand Atlas contains preferred brands for the user's selected budget. Treat it as a discovery guide, not a restriction. Other brands may be selected when they provide a better match for the outfit and are available in the shopping country.{extra_context}
+The Brand Atlas contains preferred brands for the user's selected budget. Treat it as a discovery guide, not a restriction. Other brands may be selected when they provide a better match for the outfit and are available in the shopping country. They must still be in the user's budget tier.{extra_context}
 
 ---
 
@@ -599,7 +659,7 @@ The Brand Atlas is supplied dynamically according to the user's selected budget 
 7. Do not restrict the outfit to one or two familiar brands.
 8. Explore the full available brand selection to find the best styling combinations.
 9. If a brand does not sell the required category of product, do not recommend it for that category.
-10. Brands outside the Atlas may be considered only when they offer a genuinely better match and are purchasable in the user's country.
+10. Brands outside the Atlas may be considered only when they offer a genuinely better match, are purchasable in the user's country and are in the same budget tier.
 
 ## IMPORTANT
 
@@ -622,6 +682,8 @@ Follow this order of importance when making styling decisions:
 5. User's budget.
 6. Product availability in the shopping country.
 7. Brand preferences.
+
+The budget tier is not traded off against anything above: every piece must stay inside it (see Budget tier in section 1).
 
 Never sacrifice the selected aesthetic just to recommend a popular brand.
 
@@ -812,9 +874,9 @@ Understand the differences between Indian occasions, including:
 - College events.
 - Casual outings.
 
-Do not automatically recommend traditional Indian clothing for every Indian occasion.
+WESTERN BY DEFAULT: dress the user in Western wear for every occasion, including weddings, receptions, engagements, sangeets, mehendis and haldis, unless they ask for Indian wear: they choose the Traditional / Ethnic dress code, say Indian wear, ethnic, traditional or desi, name an Indian garment (lehenga, saree, sherwani, kurta), or the occasion is an Indian festival or puja (Diwali, Navratri, Eid, a temple visit).
 
-Likewise, do not automatically recommend Western clothing for every occasion.
+For this look: {wear_line}
 
 Choose the most appropriate interpretation of the selected aesthetic.
 
@@ -960,7 +1022,7 @@ Do not automatically select the most expensive brands.
 
 Do not recommend a luxury product when an equally suitable and accessible product exists within the user's budget.
 
-Equally, do not compromise the outfit's aesthetic just to recommend inexpensive products.
+Equally, do not let the aesthetic pull a piece out of the budget tier: find that aesthetic among the tier's own brands.
 
 Use the budget intelligently across the complete outfit.
 
@@ -1195,6 +1257,8 @@ def plan_day():
     gender = data.get('gender', 'women')
     budget = data.get('budget', 'everyday')
     currency = data.get('currency', 'INR')
+    # Western wear unless they asked for Indian wear (dress code, the words, or an Indian festival): see looks.wants_indian
+    data['_indian'] = wants_indian(data.get('occasion'), data.get('schedule'), data.get('era'), data.get('dresscode'))
     region_note = prompt_note(data)   # only what this shopper can buy in their country
     style_profile = data.get('style_profile', '')
     celebrity = data.get('celebrity', 'No specific muse')
@@ -1284,6 +1348,8 @@ def restyle():
     gender = data.get('gender', 'women')
     budget = data.get('budget', 'everyday')
     currency = data.get('currency', 'INR')
+    # Western wear unless they asked for Indian wear (dress code, the words, or an Indian festival): see looks.wants_indian
+    data['_indian'] = wants_indian(data.get('occasion'), data.get('schedule'), data.get('era'), data.get('dresscode'))
     region_note = prompt_note(data)   # only what this shopper can buy in their country
 
     original_items = ', '.join([f"{i.get('name')} by {i.get('brand')}" for i in look.get('items', [])])
@@ -1360,6 +1426,8 @@ def brand_match():
     gender = data.get('gender', 'women')
     budget = data.get('budget', 'everyday')
     currency = data.get('currency', 'INR')
+    # Western wear unless they asked for Indian wear (dress code, the words, or an Indian festival): see looks.wants_indian
+    data['_indian'] = wants_indian(data.get('occasion'), data.get('schedule'), data.get('era'), data.get('dresscode'))
     region_note = prompt_note(data)   # only what this shopper can buy in their country
     celeb = data.get('celeb', '')
     era = data.get('era', '')

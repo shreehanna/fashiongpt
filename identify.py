@@ -264,7 +264,8 @@ def read_outfit(jpeg, caption=''):
         "first; skip anything you can't see clearly). For each piece:\n"
         "- \"category\": like Dress, Blazer, Trousers, Shoes, Bag, Sunglasses, Earrings\n"
         "- \"description\": colour, fabric, pattern and cut in plain words, the way a shop would list it "
-        "(\"ivory linen wide-leg trousers\")\n"
+        "(\"ivory linen wide-leg trousers\"), plus the detail that makes it look like itself (\"crystal-fringe "
+        "envelope clutch\", not just \"fringed clutch\"; \"metal frame clasp\", \"square toe\", \"clear block heel\")\n"
         "- \"brand\": ONLY if you can see its logo or monogram, it's a design that brand is famous for, or the caption "
         "names or tags it (like @zimmermann); otherwise \"\"\n"
         "- \"product\": its exact product name ONLY if you're certain (like \"Le Bambino\"); otherwise \"\"\n"
@@ -385,6 +386,32 @@ def find_piece(piece, im, gl, base):
     return out
 
 
+def look_alikes(piece, im, gl, base, n=4):
+    """Dupe a look: real products that LOOK like this piece (Google Lens on its cut-out), best first:
+    [{'title', 'store', 'price', 'url', 'image'}]. Words alone mislead: H&M's "shimmery fringed clutch" is a fluffy
+    frame bag, not the crystal-fringe clutch in the photo. [] when the piece has no box or Lens finds nothing."""
+    import shop as S
+    crop = _crop(im, piece.get('box')) if piece.get('box') else None
+    if not crop:
+        return []
+    try:
+        rows = _lens(_host_image(crop, base), gl) or []
+    except Exception as e:
+        print('[describe] lens failed:', repr(e)[:160])
+        return []
+    out, seen = [], set()
+    for row, branded, agree in _rank(rows, piece):
+        host = S._host(row['link'])
+        if host in seen:
+            continue                                    # one per shop, so Ella sees a spread of prices
+        seen.add(host)
+        out.append({'title': ' '.join(row['title'].split())[:120], 'store': host, 'price': row['price'] or '',
+                    'url': row['link'], 'image': row['image'] if row['image'].startswith('https://') else ''})
+        if len(out) >= n:
+            break
+    return out
+
+
 # ── The endpoint ─────────────────────────────────────────────────────────────
 _hits = {}
 
@@ -433,7 +460,9 @@ def describe_outfit():
     if not jpeg:
         return jsonify({'error': 'That isn’t a photo Ella can read. Try a JPG or PNG.'}), 400
     note = ' '.join(str(body.get('note') or '').split())[:200]
-    key = 'describe:' + hashlib.sha256(jpeg + b'|' + note.encode()).hexdigest()[:40]
+    from shop import country_code
+    gl = country_code(body).lower()
+    key = 'describe:' + hashlib.sha256(jpeg + b'|' + note.encode() + b'|' + gl.encode()).hexdigest()[:40]
     try:
         hit = json.loads(kv_get(key) or 'null')
     except Exception:
@@ -450,7 +479,18 @@ def describe_outfit():
     def said(p):
         brand = ' '.join(x for x in (p['brand'], p['product']) if x)
         return f"{p['category']}: {p['description']}" + (f" ({brand})" if brand else '')
-    answer = {'pieces': [{'category': p['category'], 'description': p['description'], 'brand': p['brand']} for p in pieces],
+    # each piece's real look-alikes, so the dupe is built from things that actually look like the photo
+    from growth import home_url
+    base = home_url()
+    try:
+        with ThreadPoolExecutor(max_workers=min(MAX_PIECES, len(pieces))) as pool:
+            alikes = list(pool.map(lambda p: look_alikes(p, im, gl, base), pieces))
+    except Exception as e:
+        print('[describe] look-alikes failed:', repr(e)[:160])
+        alikes = [[] for _ in pieces]
+    print(f'[describe] {len(pieces)} pieces, {sum(1 for a in alikes if a)} with look-alikes')
+    answer = {'pieces': [{'category': p['category'], 'description': p['description'], 'brand': p['brand'], 'matches': a}
+                         for p, a in zip(pieces, alikes)],
               'summary': '; '.join(said(p) for p in pieces)}
     try:
         kv_set(key, json.dumps({'at': time.time(), 'answer': answer}))

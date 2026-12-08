@@ -43,8 +43,21 @@ FILLER = {'classic', 'essential', 'signature', 'statement', 'chic', 'elegant', '
 CLOTHING = [i for i, fam in enumerate(TYPE_FAMILIES) if fam & {
     'dress', 'shirt', 'top', 'trouser', 'jean', 'skirt', 'short', 'blazer', 'coat', 'sweater', 'kurta', 'saree', 'lehenga',
     'anarkali', 'sherwani', 'bandhgala', 'suit', 'waistcoat', 'coord', 'jumpsuit', 'polo'}]
-ETHNIC_WORDS = re.compile(r'diwali|wedding|shaadi|sangeet|mehendi|mehndi|haldi|puja|pooja|eid|navratri|garba|karwa|karva|'
-                          r'holi|onam|pongal|durga|lohri|baisakhi|rakhi|reception|engagement|ethnic|traditional', re.I)
+# Ella dresses people in Western wear by default, weddings included. Indian wear only when they ask for it: the
+# Traditional / Ethnic dress code, the words Indian wear / ethnic / traditional / desi, an Indian garment by name, or an
+# Indian festival or puja (where Western wear would be the odd one out). A wedding, reception, engagement, sangeet,
+# mehendi or haldi on its own is NOT asking for Indian wear.
+INDIAN_WEAR = re.compile(
+    r"\b(indian[- ](?:wear|outfits?|attire|clothes|clothing|look)|ethnic|traditional|desi|lehenga|lehnga|saree|sari|sherwani|"
+    r"kurtas?|kurtis?|anarkali|sharara|gharara|bandhgala|salwar|churidar|dhoti|achkan|jodhpuri|nehru jacket|pathani|"
+    r"indo[- ]?western|ghagra|chaniya choli|half[- ]saree|pavadai|veshti|mundu|indian festive|"
+    r"diwali|deepavali|navratri|garba|dandiya|durga puja|puja|pooja|eid|holi|pongal|onam|ugadi|vishu|lohri|baisakhi|"
+    r"karva chauth|karwa chauth|teej|rakhi|raksha bandhan|ganesh chaturthi|janmashtami|temple)\b", re.I)
+
+
+def wants_indian(*texts):
+    """True only when the person asked for Indian wear (see INDIAN_WEAR): otherwise the look is Western."""
+    return bool(INDIAN_WEAR.search(' '.join(str(t or '') for t in texts)))
 
 
 # ── What a look is made of ────────────────────────────────────────────────────
@@ -345,7 +358,7 @@ def variation(gender, occasion, era='', muse=''):
     if aesthetic_key(era) is None and (era or '').strip():
         return (f"\nStarting point for this look (to keep every look new): build it around a key piece that isn't the "
                 f"most obvious {era.strip()} choice, in colours true to {era.strip()}.")
-    ethnic = bool(ETHNIC_WORDS.search(occasion or ''))
+    ethnic = wants_indian(occasion, era)
     side = 'men' if gender == 'men' else 'women'          # a couple's starting point is her look
     key = aesthetic_key(era)
     a = AESTHETICS.get(key)
@@ -651,6 +664,94 @@ def _clash(text, kind, gender, occasion, muse, who, planned=(), check=True):
     return None
 
 
+# ── Budget tiers are strict: everyday is everyday (Zara, H&M…), luxury is luxury ─────────────────────────────
+TIER_NAME = {'affordable': 'everyday', 'midrange': 'midrange', 'luxury': 'luxury'}
+ALLOWED_TIERS = {'everyday': {'affordable'}, 'midrange': {'midrange', 'affordable'}, 'luxury': {'luxury'}}
+TIER_EXAMPLES = {'everyday': 'Zara, H&M, Mango, Uniqlo, Pull&Bear, Marks & Spencer',
+                 'midrange': 'Massimo Dutti, COS, & Other Stories, Reiss, Sandro, Maje, Reformation, Coach',
+                 'luxury': 'Gucci, Prada, Dior, Valentino, Saint Laurent, Bottega Veneta, Jimmy Choo, Zimmermann'}
+PRICE_BOUNDS = {'everyday': {'INR': (800, 3500), 'USD': (15, 60)}, 'midrange': {'INR': (3500, 15000), 'USD': (60, 250)},
+                'luxury': {'INR': (40000, 200000), 'USD': (500, 3000)}}
+
+
+def _amount(price):
+    m = re.search(r'(\d[\d,]*(?:\.\d+)?)', str(price or ''))
+    try:
+        return float(m.group(1).replace(',', '')) if m else None
+    except ValueError:
+        return None
+
+
+INDIAN_GARMENT = re.compile(r"\b(lehenga|lehnga|saree|sari|sherwani|kurtas?|kurtis?|kurta set|anarkali|sharara|gharara|bandhgala|"
+                            r"salwar|churidar|dhoti|achkan|jodhpuri|nehru jacket|pathani|dupatta|choli|ghagra|juttis?|mojaris?)\b", re.I)
+
+
+def off_brief(text, data, kind='look'):
+    """What in this answer breaks the brief: {'budget': [...], 'indian': [...]}, empty when it's fine. 'indian' lists
+    Indian garments in a look that should be Western (the person didn't ask for Indian wear)."""
+    out = {'budget': off_budget(text, data, kind), 'indian': []}
+    if data.get('_indian') or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank'):
+        return out
+    parsed = _parse(text)
+    looks = (parsed.get('looks') if kind == 'day' else [parsed]) if isinstance(parsed, dict) else []
+    for look in [l for l in looks or [] if isinstance(l, dict)]:
+        for it in look.get('items') or []:
+            if isinstance(it, dict) and INDIAN_GARMENT.search(f"{it.get('category') or ''} {it.get('name') or ''}"):
+                out['indian'].append(f"{str(it.get('name') or it.get('category') or '').strip()[:60]}")
+    out['indian'] = out['indian'][:6]
+    return out
+
+
+def off_budget(text, data, kind='look'):
+    """The pieces that break the budget tier: a brand the atlas puts in another tier (Massimo Dutti in an everyday look,
+    Zara in a luxury one), or, for brands it doesn't know, a price far outside the tier. [] when the look is fine,
+    or when the budget doesn't apply (closet pieces, a dupe or reel copying something, the muse's own real outfit)."""
+    from brand_atlas import tier_of
+    budget = str(data.get('budget') or '')
+    if budget not in ALLOWED_TIERS or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank'):
+        return []
+    parsed = _parse(text)
+    if not isinstance(parsed, dict):
+        return []
+    looks = parsed.get('looks') if kind == 'day' else [parsed]
+    lo_hi = PRICE_BOUNDS[budget].get(str(data.get('currency') or 'INR').upper())
+    bad = []
+    for look in [l for l in looks or [] if isinstance(l, dict)]:
+        for it in look.get('items') or []:
+            if not isinstance(it, dict):
+                continue
+            brand = str(it.get('brand') or '').strip()
+            if not brand or brand.lower().startswith('from my closet'):
+                continue
+            what = f"{brand} {str(it.get('category') or 'piece').strip().lower()}"
+            t = tier_of(brand)
+            if t and t not in ALLOWED_TIERS[budget]:
+                bad.append(f"{what} ({brand} is {TIER_NAME[t]})")
+                continue
+            amount = _amount(it.get('price'))
+            if t is None and lo_hi and amount:
+                lo, hi = lo_hi
+                if budget == 'everyday' and amount > hi * 2:
+                    bad.append(f"{what} (priced like a midrange or luxury piece)")
+                elif budget == 'luxury' and amount < lo * 0.3:
+                    bad.append(f"{what} (priced like a high-street piece)")
+    return bad[:6]
+
+
+def _brief_note(off, data):
+    budget = str(data.get('budget') or 'everyday')
+    note = ''
+    if off['budget']:
+        note += (f"\n\nBUDGET BLOCKED: this is a {budget.upper()} look, but these pieces are not {budget}: {'; '.join(off['budget'])}. "
+                 f"Write the look again with every piece, shoes, bag and jewellery included, from {budget} brands "
+                 f"(like {TIER_EXAMPLES[budget]}), keeping the same idea.")
+    if off['indian']:
+        note += (f"\n\nWESTERN WEAR ONLY: the user did not ask for Indian wear, but your look has {'; '.join(off['indian'])}. "
+                 f"Write it again in Western wear only (no lehenga, saree, sherwani, kurta, dupatta or other Indian garment), "
+                 f"keeping the occasion and the aesthetic.")
+    return note
+
+
 def _clash_note(clash):
     return (f"\n\nREPEAT BLOCKED: your last answer was too close to a look already given ({clash}). "
             f"Start again with different main pieces, a different silhouette and a different colour story.")
@@ -665,7 +766,7 @@ def create_unique(client, data, prompt, max_tokens, model=None, kind='look', ima
     gender, occasion, muse, who, extra = _who_and_rules(data)
     planned = plan_looks(data)
     model = model or STYLE_MODEL
-    clash_note = ''
+    clash_note, budget_tried = '', False
     for attempt in range(MAX_TRIES):
         try:
             message = client.messages.create(model=model, max_tokens=max_tokens, messages=[
@@ -677,6 +778,12 @@ def create_unique(client, data, prompt, max_tokens, model=None, kind='look', ima
             image_url = None
             message = client.messages.create(model=model, max_tokens=max_tokens,
                                              messages=[{'role': 'user', 'content': prompt + extra + clash_note}])
+        off = off_brief(message.content[0].text, data, kind) if not budget_tried else {'budget': [], 'indian': []}
+        if off['budget'] or off['indian']:
+            budget_tried = True                 # one restyle for this: a second miss still goes out
+            print(f'[looks] try {attempt + 1}: off the brief ({off}), restyling')
+            clash_note = _brief_note(off, data)
+            continue
         clash = _clash(message.content[0].text, kind, gender, occasion, muse, who, planned,
                        check=str(data.get('mode') or '') not in COPY_MODES and not data.get('_muse_bank'))
         if not clash:
@@ -716,7 +823,7 @@ def stream_unique(client, data, prompt, max_tokens, model=None, kind='look', ima
     gender, occasion, muse, who, extra = _who_and_rules(data)
     planned = plan_looks(data)
     model = model or STYLE_MODEL
-    clash_note = ''
+    clash_note, budget_tried = '', False
     for attempt in range(MAX_TRIES):
         chunks = []
         try:
@@ -736,6 +843,13 @@ def stream_unique(client, data, prompt, max_tokens, model=None, kind='look', ima
                     chunks.append(text)
                     yield 'delta', text
         full = ''.join(chunks)
+        off = off_brief(full, data, kind) if not budget_tried else {'budget': [], 'indian': []}
+        if off['budget'] or off['indian']:
+            budget_tried = True                 # one restyle for this: a second miss still goes out
+            print(f'[looks] try {attempt + 1}: off the brief ({off}), restyling')
+            clash_note = _brief_note(off, data)
+            yield 'restart', {'why': 'budget' if off['budget'] else 'indian', 'budget': str(data.get('budget') or '')}
+            continue
         clash = _clash(full, kind, gender, occasion, muse, who, planned,
                        check=str(data.get('mode') or '') not in COPY_MODES and not data.get('_muse_bank'))
         if not clash:

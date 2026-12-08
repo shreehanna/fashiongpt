@@ -1003,12 +1003,34 @@ _inflight = {}
 _inflight_lock = threading.RLock()
 
 
+def from_url(url, cc, brand, name, store, closest=True):
+    """A piece that came with its exact product page (Dupe a look's photo look-alikes, found by Google Lens): that page
+    if it's live, read like any other match (real title, photo, price, sold out); otherwise the usual search."""
+    c = check_page(url, None, cc.lower())
+    if c.get('state') == 'ok':
+        found = {'url': c.get('final') or url, 'title': _clean_title(c.get('title') or name), 'raw': c.get('title') or name}
+        if c.get('image'):
+            found['image'] = c['image']
+        if c.get('price'):
+            found['price'] = c['price']
+        if c.get('sold_out'):
+            found['sold_out'] = True
+        return found
+    return resolve(brand, name, cc, store, closest=closest)
+
+
 def _lookup(key, args):
     """The running (or new) lookup for one piece: asking twice never searches twice."""
     with _inflight_lock:
         f = _inflight.get(key)
         if f is None:
-            f = _runner.submit((lambda: dupe(args[1], args[2], args[6])) if args[5] else (lambda: resolve(*args[:4], closest=args[4])))
+            if args[5]:
+                job = lambda: dupe(args[1], args[2], args[6])
+            elif len(args) > 7 and args[7]:
+                job = lambda: from_url(args[7], args[2], args[0], args[1], args[3], args[4])
+            else:
+                job = lambda: resolve(*args[:4], closest=args[4])
+            f = _runner.submit(job)
             _inflight[key] = f
             f.add_done_callback(lambda _f: _forget(key, _f))
         return f
@@ -1036,9 +1058,13 @@ def shop_links():
     ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
     cc = country_code(body)
     # a piece with "dupe": an affordable piece like it, from the high street (for one that can't be bought)
+    def page(it):     # an exact product page sent along (Dupe a look's look-alikes): https on a public host only
+        u = str(it.get('url') or '')[:500]
+        return u if u.startswith('https://') and _safe_host(_host(u)) else ''
     args = [(str(it.get('brand', ''))[:80], with_kind(str(it.get('name', ''))[:160], str(it.get('category', ''))[:60]), cc,
-             str(it.get('store', ''))[:80], not it.get('worn'), bool(it.get('dupe')), str(it.get('description', ''))[:300]) for it in items]
-    keys = [_dupe_key(a[1], cc, a[6]) if a[5] else _cache_key(*a[:5]) for a in args]
+             str(it.get('store', ''))[:80], not it.get('worn'), bool(it.get('dupe')), str(it.get('description', ''))[:300],
+             page(it)) for it in items]
+    keys = [_dupe_key(a[1], cc, a[6]) if a[5] else (_cache_key(*a[:5]) + ('|' + a[7] if a[7] else '')) for a in args]
     with _inflight_lock:
         new = sum(1 for k in set(keys) if k not in _inflight and not _cached(k))
     if new and not owner_request() and not _allowed(ip, new):

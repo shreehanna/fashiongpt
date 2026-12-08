@@ -5,6 +5,8 @@ Used two ways:
   * pool_for(): the brands Ella chooses from for a budget tier (home-country brands first)
   * SITE_OVERRIDES: brands whose website isn't simply their name, so Shop links find them
 """
+import re
+
 
 COUNTRY_NAMES = {"US": "United States", "FR": "France", "GB": "United Kingdom", "IN": "India", "IT": "Italy", "JP": "Japan", "KR": "South Korea", "CH": "Switzerland", "DE": "Germany", "AU": "Australia", "ES": "Spain", "CN": "China", "SE": "Sweden", "CA": "Canada", "DK": "Denmark", "BR": "Brazil", "TR": "Turkey", "PK": "Pakistan", "NL": "Netherlands", "SG": "Singapore", "AE": "United Arab Emirates", "BE": "Belgium", "HK": "Hong Kong", "ZA": "South Africa", "CO": "Colombia", "GR": "Greece", "NZ": "New Zealand", "NG": "Nigeria", "PL": "Poland", "FI": "Finland", "ID": "Indonesia", "IL": "Israel", "LB": "Lebanon", "MY": "Malaysia", "PH": "Philippines", "PT": "Portugal", "TH": "Thailand", "AR": "Argentina", "AT": "Austria", "BD": "Bangladesh", "IS": "Iceland", "IE": "Ireland", "MX": "Mexico", "NO": "Norway", "OM": "Oman", "PE": "Peru", "SA": "Saudi Arabia", "UA": "Ukraine", "HU": "Hungary"}
 
@@ -1147,14 +1149,36 @@ _LABELS = [('fashion', 'Clothes, shoes & bags'), ('jewellery', 'Watches & jewell
            ('skincare', 'Skincare (for skin prep and grooming notes)')]
 
 
-def pool_for(budget, country_code=None):
-    """The atlas brands for one budget tier, the shopper's own country's brands listed first."""
+# Labels that mostly sell Indian (or Pakistani) wear: sarees, lehengas, kurtas, sherwanis. Ella dresses people in
+# Western wear unless they ask for Indian wear, so a Western look never gets these.
+ETHNIC = {
+    'Anita Dongre', 'Manish Malhotra', 'Rahul Mishra', 'Raw Mango', 'Ritu Kumar', 'Rohit Bal', 'Sabyasachi', 'Tarun Tahiliani',
+    'Good Earth', 'FabIndia', 'Jaypore', 'Manyavar', 'Masaba', 'Aurelia', 'Biba', 'Global Desi', 'W', 'Élan', 'Sana Safinaz',
+    'Gul Ahmed', 'J.', 'Khaadi', 'Sapphire', 'Anamika Khanna', 'Abu Jani Sandeep Khosla', 'Shantanu & Nikhil', 'JJ Valaya',
+    'Payal Singhal', 'Arpita Mehta', 'Ridhi Mehra', 'Seema Gujral', "Papa Don't Preach", 'Torani', 'Kunal Rawal',
+    'Raghavendra Rathore', 'Gaurang', 'Ekaya Banaras', 'Tilfi', 'Varun Bahl', 'Jayanti Reddy', 'Anushree Reddy', 'Mishru',
+    'Jade by Monica and Karishma', 'Neeta Lulla', 'Antar-Agni', 'Shyamal & Bhumika', 'Ritika Mirchandani', 'Krésha Bajaj',
+    'Matsya', 'Anavila', 'Ashdeen', 'Suneet Varma', 'Nikasha', 'Reynu Taandon', 'Pallavi Jaikishan', 'Siddartha Tytler',
+    'Countrymade', 'Kanakavalli', 'Palam Silks', 'Rehane', 'Sva', 'Astha Narang', 'Aisha Rao', 'Sawan Gandhi', 'Ohaila Khan',
+    'Label Ritu Kumar', 'Suta', 'Kalki Fashion', 'Tasva', 'Label Anushree', 'Taneira', 'Nalli', 'Kumaran Silks', 'RmKV',
+    'Sundari Silks', 'House of Pataudi', 'Needledust', 'Libas', 'Indya', 'Okhai', 'Aachho', 'Rangriti', 'Soch', 'Bunaai',
+    'Mohey', 'Pothys', 'The Chennai Silks', 'Faraz Manan', 'Zara Shahjahan', 'Maria B', 'Agha Noor',
+}
+
+
+def pool_for(budget, country_code=None, indian_wear=False):
+    """The atlas brands for one budget tier, the shopper's own country's brands listed first. A Western look
+    (the default) leaves out the labels that mostly sell Indian wear; an Indian-wear look lists them first."""
     tier = TIER_FOR_BUDGET.get(budget, 'affordable')
     cc = (country_code or '').upper()
+    fits = (lambda b: True) if indian_wear else (lambda b: b not in ETHNIC)
     lines = []
     for cat, label in _LABELS:
-        home = [b for b, c, t, k in ATLAS if t == tier and k == cat and c == cc and ships_to(b, cc)]
-        rest = [b for b, c, t, k in ATLAS if t == tier and k == cat and c != cc and ships_to(b, cc)]
+        home = [b for b, c, t, k in ATLAS if t == tier and k == cat and c == cc and ships_to(b, cc) and fits(b)]
+        rest = [b for b, c, t, k in ATLAS if t == tier and k == cat and c != cc and ships_to(b, cc) and fits(b)]
+        if indian_wear:
+            home.sort(key=lambda b: b not in ETHNIC)
+            rest.sort(key=lambda b: b not in ETHNIC)
         if not home and not rest:
             continue
         text = ''
@@ -1163,6 +1187,25 @@ def pool_for(budget, country_code=None):
         text += ', '.join(rest)
         lines.append(f'- {label}: {text}')
     return '\n'.join(lines)
+
+
+_NORM = lambda s: re.sub(r'[^a-z0-9]', '', (s or '').lower().replace('&', 'and'))
+_TIER_OF = None
+
+
+def tier_of(brand):
+    """A brand's budget tier ('affordable', 'midrange' or 'luxury'), or None when it isn't in the atlas.
+    "Zara India" or "H&M Men" still count as Zara and H&M."""
+    global _TIER_OF
+    if _TIER_OF is None:
+        _TIER_OF = {_NORM(b): t for b, c, t, k in ATLAS}
+    n = _NORM(brand)
+    if n in _TIER_OF:
+        return _TIER_OF[n]
+    for tail in ('india', 'men', 'man', 'women', 'woman', 'kids', 'home', 'uk', 'us', 'usa', 'uae'):
+        if n.endswith(tail) and n[:-len(tail)] in _TIER_OF:
+            return _TIER_OF[n[:-len(tail)]]
+    return None
 
 
 def country_of_brand(name):

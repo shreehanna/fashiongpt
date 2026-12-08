@@ -7,6 +7,8 @@ The brand lists are examples per budget tier, not a whitelist: Ella can pick any
 store as long as it ships to that country.
 """
 
+import re
+
 from brand_atlas import COUNTRY_NAMES, pool_for
 
 REGIONS = {
@@ -111,14 +113,33 @@ def country_of(data):
     return code, (name or code)
 
 
+ETHNIC_SHOPS = {'aza fashions', "pernia's pop-up shop", 'ogaan'}     # shops that mostly sell Indian designer wear
+
+
+def _western_only(names):
+    """A region's typical-labels line without the labels and shops that mostly sell Indian wear."""
+    from brand_atlas import ETHNIC
+    ethnic = {e.lower() for e in ETHNIC}
+    keep = []
+    for n in names.split(', '):
+        base = re.sub(r'\s+india$', '', n.strip(), flags=re.I).lower()
+        if base not in ethnic and base not in ETHNIC_SHOPS:
+            keep.append(n.strip())
+    return ', '.join(keep)
+
+
 def brands_for(data, gender, budget):
     c = country_of(data)
     if not c:
         return None
     tiers = REGIONS[group(c[0])]
     tier = tiers.get(budget) or tiers['everyday']
+    western = not (data or {}).get('_indian')
+    pick = (lambda t: _western_only(t)) if western else (lambda t: t)
     if isinstance(tier, dict):
-        tier = tier['men'] if gender == 'men' else (tier['women'] + '; for him: ' + tier['men'] if gender == 'couple' else tier['women'])
+        tier = pick(tier['men']) if gender == 'men' else (pick(tier['women']) + '; for him: ' + pick(tier['men']) if gender == 'couple' else pick(tier['women']))
+    else:
+        tier = pick(tier)
     return tier
 
 
@@ -130,7 +151,7 @@ def atlas_pool(data):
     """The Brand Atlas brands for this request's budget, the shopper's own country's brands first."""
     budget = str((data or {}).get('budget') or 'everyday')
     c = country_of(data)
-    return pool_for(budget, c[0] if c else None)
+    return pool_for(budget, c[0] if c else None, indian_wear=bool((data or {}).get('_indian')))
 
 
 def prompt_note(data):
