@@ -714,28 +714,39 @@ def off_budget(text, data, kind='look'):
     if not isinstance(parsed, dict):
         return []
     looks = parsed.get('looks') if kind == 'day' else [parsed]
-    lo_hi = PRICE_BOUNDS[budget].get(str(data.get('currency') or 'INR').upper())
     bad = []
     for look in [l for l in looks or [] if isinstance(l, dict)]:
-        for it in look.get('items') or []:
-            if not isinstance(it, dict):
-                continue
-            brand = str(it.get('brand') or '').strip()
-            if not brand or brand.lower().startswith('from my closet'):
-                continue
-            what = f"{brand} {str(it.get('category') or 'piece').strip().lower()}"
-            t = tier_of(brand)
-            if t and t not in ALLOWED_TIERS[budget]:
-                bad.append(f"{what} ({brand} is {TIER_NAME[t]})")
-                continue
-            amount = _amount(it.get('price'))
-            if t is None and lo_hi and amount:
-                lo, hi = lo_hi
-                if budget == 'everyday' and amount > hi * 2:
-                    bad.append(f"{what} (priced like a midrange or luxury piece)")
-                elif budget == 'luxury' and amount < lo * 0.3:
-                    bad.append(f"{what} (priced like a high-street piece)")
+        bad += [why for _, why in tier_misses(look, data)]
     return bad[:6]
+
+
+def tier_misses(look, data):
+    """[(index, why)] for the pieces of one look that aren't in its budget tier (see off_budget)."""
+    from brand_atlas import tier_of
+    budget = str(data.get('budget') or '')
+    if budget not in ALLOWED_TIERS or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank'):
+        return []
+    lo_hi = PRICE_BOUNDS[budget].get(str(data.get('currency') or 'INR').upper())
+    out = []
+    for i, it in enumerate(look.get('items') or [] if isinstance(look, dict) else []):
+        if not isinstance(it, dict):
+            continue
+        brand = str(it.get('brand') or '').strip()
+        if not brand or brand.lower().startswith('from my closet'):
+            continue
+        what = f"{brand} {str(it.get('category') or 'piece').strip().lower()}"
+        t = tier_of(brand)
+        if t and t not in ALLOWED_TIERS[budget]:
+            out.append((i, f"{what} ({brand} is {TIER_NAME[t]})"))
+            continue
+        amount = _amount(it.get('price'))
+        if t is None and lo_hi and amount:
+            lo, hi = lo_hi
+            if budget == 'everyday' and amount > hi * 2:
+                out.append((i, f"{what} (priced like a midrange or luxury piece)"))
+            elif budget == 'luxury' and amount < lo * 0.3:
+                out.append((i, f"{what} (priced like a high-street piece)"))
+    return out
 
 
 def _brief_note(off, data):

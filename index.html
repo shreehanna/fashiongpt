@@ -446,12 +446,12 @@ body {
 .budget-btn:hover { border-color: var(--accent); }
 .budget-btn.selected { border-color: var(--accent); background: var(--fg); color: var(--bg); }
 
-.currency-row { display: flex; gap: 8px; margin-bottom: 28px; }
+.currency-row { display: flex; gap: 8px; margin-bottom: 28px; align-self: stretch; }
 .currency-btn {
   flex: 1; padding: 10px;
   border: 1px solid var(--border); border-radius: var(--r);
   background: var(--card); color: var(--fg2);
-  cursor: pointer; font-size: 13px; transition: all 0.18s; text-align: center;
+  cursor: pointer; font-size: 13px; transition: all 0.18s; text-align: center; white-space: nowrap;
 }
 .currency-btn.selected { border-color: var(--accent); background: var(--accent); color: var(--bg); }
 
@@ -785,10 +785,11 @@ body {
 .thumb-btn.rated-down { background: #fce4ec; border-color: #e91e63; }
 
 /* ── Budget slider ── */
-.budget-slider-wrap { margin-bottom: 12px; }
+.budget-slider-wrap { margin-bottom: 12px; align-self: stretch; padding: 14px 16px; background: var(--card);
+  border: 1px solid var(--border); border-radius: var(--r); --track: color-mix(in srgb, var(--fg) 24%, transparent); }
 .budget-slider {
-  width: 100%; appearance: none; height: 4px;
-  background: linear-gradient(to right, var(--accent) 0%, var(--accent) 33%, var(--border) 33%);
+  width: 100%; appearance: none; height: 6px;
+  background: linear-gradient(to right, var(--accent) 0%, var(--accent) 33%, var(--track) 33%);
   border-radius: 99px; outline: none; cursor: pointer; margin: 8px 0;
 }
 .budget-slider::-webkit-slider-thumb {
@@ -803,14 +804,15 @@ body {
 }
 .budget-labels {
   display: flex; justify-content: space-between;
-  font-size: 11px; color: var(--fg3); letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: 11px; color: var(--fg2); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   margin-bottom: 4px;
 }
 .budget-current {
   text-align: center; font-size: 13px; font-weight: 500;
   color: var(--fg); margin-top: 4px;
 }
-.budget-current span { color: var(--accent); }
+.budget-current span { color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 /* ── Recent looks strip ── */
 .recent-strip {
@@ -1574,6 +1576,9 @@ body::after {
 .jvu-fab:focus-visible { outline: 2px solid #5cd6ff; outline-offset: 3px; }
 body.jvu-on { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 body.jvu-fab-on { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+/* body is 100% tall, so its padding can't make room: the open screen itself gets it (its last button scrolls clear) */
+body.jvu-on .screen.active { padding-bottom: calc(72px + 104px + env(safe-area-inset-bottom, 0px)); }
+body.jvu-fab-on .screen.active { padding-bottom: calc(72px + 56px + env(safe-area-inset-bottom, 0px)); }
 body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .outfit-item.jvu-new { animation: jvu-swap 1.8s ease-out; }
 @keyframes jvu-swap { 0% { box-shadow: 0 0 0 2px #5cd6ff, 0 0 26px rgba(92,214,255,.6); } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -2831,7 +2836,7 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
     </div>
     <p class="dupe-err" id="dupe-err" role="alert" hidden></p>
     <div class="sc-actions" style="margin-top:16px">
-      <button class="btn-primary" style="flex:1" onclick="submitDupeLook()">✦ Dupe it</button>
+      <button class="btn-primary" style="flex:1;white-space:nowrap;padding-inline:12px" onclick="submitDupeLook()">✦ Dupe it</button>
       <button class="btn-secondary" style="flex:1" onclick="closeDupeLook()">Cancel</button>
     </div>
   </div>
@@ -2852,7 +2857,7 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
     <div class="quiz-label mt16">For what occasion? <span style="color:var(--fg3);font-size:11px;text-transform:none;letter-spacing:0">(optional)</span></div>
     <input id="complete-occasion" class="quiz-input" placeholder="e.g. dinner date, office, brunch..." />
     <div class="sc-actions" style="margin-top:16px">
-      <button class="btn-primary" style="flex:1" onclick="submitCompleteLook()">✦ Complete it</button>
+      <button class="btn-primary" style="flex:1;white-space:nowrap;padding-inline:12px" onclick="submitCompleteLook()">✦ Complete it</button>
       <button class="btn-secondary" style="flex:1" onclick="closeCompleteLook()">Cancel</button>
     </div>
   </div>
@@ -3275,7 +3280,7 @@ function onBudgetSlider(val) {
   const pct = val === '0' ? '0%' : val === '1' ? '50%' : '100%';
   const slider = document.getElementById('budget-slider');
   if (slider) slider.style.background =
-    `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}, var(--border) ${pct})`;
+    `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}, var(--track, var(--border)) ${pct})`;
   const disp = document.getElementById('budget-display');
   if (disp) disp.innerHTML = `<span>${d.label}</span> — ${d.brands}`;
 }
@@ -3445,12 +3450,12 @@ function fillResultItem(div, item) {
   if (priceEl && (item.shop_price || item.price) && item.brand !== 'From my closet') {
     // a price read off the product page itself, or else Ella's estimate, said plainly
     const tag = document.createElement('span'); tag.className = 'oi-checked';
-    tag.textContent = item.shop_price ? '· price checked' : '· estimate';
+    tag.textContent = item.shop_price ? (item.shop_price_from ? `· price checked (${item.shop_price_from} on the shop)` : '· price checked') : '· estimate';
     priceEl.appendChild(tag);
   }
-  set('.oi-desc', item.description);
-  div.querySelector('.oi-pinterest').href = `https://pinterest.com/search/pins/?q=${encodeURIComponent(`${item.real_name || item.name || ''} ${item.brand || ''} fashion`)}`;
-  set('.oi-pin-label', `Shop ${item.real_name || item.name || ''} on Pinterest`);
+  set('.oi-desc', cleanShopperText(item.description));
+  div.querySelector('.oi-pinterest').href = `https://pinterest.com/search/pins/?q=${encodeURIComponent(`${item.real_name || item.name || ''} ${item.brand || ''} outfit`)}`;
+  set('.oi-pin-label', 'See it styled on Pinterest');
   const shop = div.querySelector('.oi-shop');
   if (!shop.classList.contains('is-finding')) {
     shop.href = item.shop_url || buildShopUrl(item.brand || '', item.name || '');
@@ -3490,6 +3495,22 @@ function loadItemImage(div, item) {
     if (wrap) wrap.style.display = 'none';
   });
 }
+// Ella's brief explains the shop check to her; if she ever repeats it ("these are shopping specifications, the
+// product-search engine should confirm…"), that sentence is dropped: the shopper only reads a stylist.
+const BACKSTAGE = /(product[- ]?search|search[- ]engine|shopping engine|shopping specifications?|specifications?,? not\b|not verified|verified (?:current |retailer )?listings?|current listings|retailer listings?|confirm (?:suitable )?matches|(?:the )?(?:app|engine) (?:should|will|must) (?:confirm|check|verify)|\bplaceholders?\b|\bas an ai\b|language model)/i;
+function cleanShopperText(t) {
+  const text = String(t || '');
+  if (!BACKSTAGE.test(text)) return text;
+  return text.split(/(?<=[.!?])\s+/).filter(x => !BACKSTAGE.test(x)).join(' ').trim();
+}
+function cleanLookText(data) {
+  if (!data || typeof data !== 'object') return data;
+  ['ella_note', 'outfit_direction', 'colour_palette', 'silhouette', 'look_name'].forEach(k => { if (typeof data[k] === 'string') data[k] = cleanShopperText(data[k]); });
+  (data.items || []).forEach(it => { if (it && typeof it.description === 'string') it.description = cleanShopperText(it.description); });
+  const sn = data.styling_notes;
+  if (sn && typeof sn === 'object') Object.keys(sn).forEach(k => { if (typeof sn[k] === 'string') sn[k] = cleanShopperText(sn[k]); });
+  return data;
+}
 function showConcept(data) {
   // the look's idea, palette and silhouette (Ella's Pinterest-stylist brief asks for them first)
   const box = document.getElementById('look-concept');
@@ -3505,11 +3526,15 @@ function showConcept(data) {
   box.hidden = !box.children.length;
 }
 function finishResults(data, anchors) {
+  cleanLookText(data);
+  if (!data.gender) data.gender = state.gender || '';
   state.currentOutfit = data;
   document.getElementById('result-title').textContent = data.look_name || 'Your Look';
   document.getElementById('ella-note').textContent = data.ella_note || '';
   showConcept(data);
-  findShopLinks(data.items || [], anchors);
+  // a piece Ella still couldn't fit to the budget after restyling once waits behind "Show it anyway"
+  (data.items || []).forEach((it, i) => { if (it && it.off_tier && anchors && anchors[i]) leaveOut(anchors[i].closest('.outfit-item')); });
+  findShopLinks(data.items || [], anchors, data.gender);
 
   // Auto-log to recentLooks (max 5)
   const recentEntry = {
@@ -3621,7 +3646,7 @@ async function requestLook(url, body, onStart) {
     if (ctrl.signal.aborted) return;           // a newer look owns the screen now
     if (ev.t === 'status') { status = ev.text || ''; if (live && !live.cards.length) setLiveWriting(status); }
     else if (ev.t === 'name') { begin(); state.currentOutfit.look_name = ev.look_name; typeInto('result-title', ev.look_name, ev.done); }
-    else if (ev.t === 'note') { begin(); state.currentOutfit.ella_note = ev.ella_note; typeInto('ella-note', ev.ella_note, ev.done); }
+    else if (ev.t === 'note') { begin(); state.currentOutfit.ella_note = cleanShopperText(ev.ella_note); typeInto('ella-note', state.currentOutfit.ella_note, ev.done); }
     else if (ev.t === 'item_part' || ev.t === 'item') {
       begin();
       const done = ev.t === 'item';
@@ -3834,7 +3859,7 @@ function showShopMatch(a, item) {
 }
 // Ella's price is an estimate and the card already says so: "Estimated ₹20,000" reads as just ₹20,000
 function plainPrice(p) {
-  return String(p || '').replace(/^\s*(estimated|estimate|est\.?|approx\.?|approximately|around|about|roughly|~)\s*:?\s*/i, '')
+  return String(p || '').replace(/^\s*((?:estimated\s+)?target(?:\s+price)?|estimated|estimate|est\.?|approx\.?|approximately|around|about|roughly|~)\s*:?\s*/i, '')
     .replace(/\s*\((estimated?|approx\.?)\)\s*$/i, '').trim();
 }
 // Colour and print words, by family, so "ivory" matches "cream" and "fuchsia" matches "pink"
@@ -3898,8 +3923,19 @@ function holdShopLink(a) {
   a.classList.add('is-finding');
   a.textContent = 'Finding the exact item…';
 }
-const SHOP_V = 7;   // bump when the product search gets better, so every saved piece is looked up again once (7: photos given as http:// or //)
-async function findShopLinks(items, anchors) {
+const SHOP_V = 8;   // bump when the product search gets better, so every saved piece is looked up again once (8: never the other gender's product or a listing that's plainly another colour; prices in your currency)
+// Ella's colours for a piece, for the shop check: from its name, else from her description of it
+function wantedColours(item) {
+  const fromName = coloursIn(item.name);
+  return [...(fromName.size ? fromName : coloursIn(item.description)).values()].join(' ');
+}
+// Who a look's pieces are for: 'women' or 'men' ('' for a couple: each piece says "Her —" or "Him —")
+function lookGender(g) {
+  g = String(g || '').toLowerCase();
+  return g === 'women' || g === 'men' ? g : '';
+}
+async function findShopLinks(items, anchors, gender) {
+  gender = lookGender(gender);
   const need = [];
   items.forEach((it, i) => {
     // a piece that found no link before the search got better (SHOP_V) is looked up again; so is one the shops
@@ -3907,7 +3943,7 @@ async function findShopLinks(items, anchors) {
     if ((it.shop_url || it.shop_site || it.shop_google) && it.shop_v === SHOP_V) { showShopMatch(anchors[i], it); cardPhoto(anchors[i], it); }
     else need.push(i);
   });
-  if (!need.length) { findDupes(items, anchors); return; }
+  if (!need.length) { findDupes(items, anchors, gender); return; }
   // until the lookup answers, the button isn't a link, so nobody lands on a generic search page by accident
   need.forEach(i => holdShopLink(anchors[i]));
   // The server answers within ~25s; a piece still being searched comes back "pending" and is asked for again.
@@ -3921,9 +3957,10 @@ async function findShopLinks(items, anchors) {
       const res = await fetch('/api/shop-links', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currency: state.currency, items: todo.map(i => ({ brand: items[i].brand, name: items[i].name, category: items[i].category || '',
-                                                                               store: items[i].store || '', worn: items[i].worn ? 1 : 0,
-                                                                               url: /^https:\/\//.test(items[i].url || '') ? items[i].url : '' })) }),
+        body: JSON.stringify({ currency: state.currency, country: (state.region && state.region.code) || '', gender,
+                               items: todo.map(i => ({ brand: items[i].brand, name: items[i].name, category: items[i].category || '',
+                                                       store: items[i].store || '', worn: items[i].worn ? 1 : 0, colours: wantedColours(items[i]),
+                                                       url: /^https:\/\//.test(items[i].url || '') ? items[i].url : '' })) }),
         signal: ctrl.signal
       });
       clearTimeout(timer);
@@ -3940,7 +3977,7 @@ async function findShopLinks(items, anchors) {
   }
   todo.forEach(i => applyShopLink(items[i], anchors[i], null));
   saveStateToStorage();   // saved and recent looks share these item objects
-  findDupes(items, anchors);
+  findDupes(items, anchors, gender);
 }
 // A dupe, right on the card of any piece that can't be bought (sold out, not sold online, or only a Google search):
 // the same kind of piece from a high-street shop that delivers here. Never for a closet piece (it's already theirs),
@@ -3992,7 +4029,7 @@ function leaveOut(card) {
   }
   const n = grid.querySelectorAll('.outfit-item[hidden]').length;
   const who = stylistName();
-  note.textContent = `${who} left out ${n === 1 ? 'a piece' : n + ' pieces'} ${who === 'Léon' ? 'he' : 'she'} couldn’t find as a real product, or a real alternative, that delivers to you. `;
+  note.textContent = `${who} left out ${n === 1 ? 'a piece' : n + ' pieces'} ${who === 'Léon' ? 'he' : 'she'} couldn’t find as a real product in your budget, or a real alternative, that delivers to you. `;
   const show = document.createElement('button');
   show.type = 'button'; show.className = 'left-out-show'; show.textContent = n === 1 ? 'Show it anyway' : 'Show them anyway';
   show.addEventListener('click', () => {
@@ -4009,7 +4046,7 @@ function stylistName() {
 function shownPieces(items) {
   return (items || []).filter(it => it && !it.left_out);
 }
-async function findDupes(items, anchors) {
+async function findDupes(items, anchors, gender) {
   const need = [];
   items.forEach((it, i) => {
     if (!anchors[i]) return;
@@ -4027,7 +4064,7 @@ async function findDupes(items, anchors) {
       const timer = setTimeout(() => ctrl.abort(), 45000);
       const res = await fetch('/api/shop-links', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-        body: JSON.stringify({ currency: state.currency, country: (state.region && state.region.code) || '', items: todo.map(i => ({
+        body: JSON.stringify({ currency: state.currency, country: (state.region && state.region.code) || '', gender: lookGender(gender), items: todo.map(i => ({
           dupe: 1, name: `${items[i].name || ''} ${items[i].category || ''}`.trim(), description: items[i].description || '' })) })
       });
       clearTimeout(timer);
@@ -4061,7 +4098,7 @@ function applyShopLink(item, anchor, link) {
   };
   if (link && (link.url || link.google || link.site) && !link.unavailable) {
     // a real answer replaces whatever an older search found (it may have matched the wrong piece)
-    ['shop_url', 'shop_title', 'shop_exact', 'shop_site', 'shop_google', 'shop_site_url', 'shop_image', 'photo_url', 'real_name', 'shop_price']
+    ['shop_url', 'shop_title', 'shop_exact', 'shop_site', 'shop_google', 'shop_site_url', 'shop_image', 'photo_url', 'real_name', 'shop_price', 'shop_price_from']
       .forEach(k => { item[k] = ''; });
     item.photo_none = false;
     item.shop_closest = item.shop_sold_out = false;
@@ -4076,7 +4113,10 @@ function applyShopLink(item, anchor, link) {
     item.shop_other = otherColour(item, link);   // the same piece, but the listing is another colour or print
     if (item.shop_other) item.shop_closest = true;
     item.shop_unchecked = false;
-    item.shop_price = typeof link.price === 'string' && link.price.length <= 24 ? link.price : '';
+    const shopPrice = typeof link.price === 'string' && link.price.length <= 24 ? link.price : '';
+    const local = shopPrice && typeof link.price_local === 'string' && link.price_local.length <= 24 ? link.price_local : '';
+    item.shop_price = local || shopPrice;          // never a "$60" on a ₹ look: "≈ ₹5,300", with "$60" beside it
+    item.shop_price_from = local ? shopPrice : '';
     rename(realProductName(link.title));
     item.shop_sold_out = !!link.sold_out;
     item.shop_image = /^https:\/\//.test(link.image || '') ? link.image : '';
@@ -4585,14 +4625,14 @@ async function submitPlanDay() {
         celebrity: state.celeb || 'No specific muse'
       })
     });
-    if (!res.ok) throw new Error('API error');
+    if (!res.ok) throw await lookError(res);      // out of free looks: the Pro page, not "a snag"
     const data = await res.json();
     renderPlanDay(data);
     goTo('screen-plan-day-results');
     spawnSparkles();
   } catch(err) {
     goTo('screen-landing');
-    alert('Ella hit a snag — try again!');
+    if (!err.limit) alert('Ella hit a snag — try again!');
   }
 }
 function buildQuizContext() {
@@ -4764,13 +4804,14 @@ async function openBrandMatch() {
         era: state.era || ''
       })
     });
+    if (res.status === 429) { const e = new Error('busy'); e.friendly = (await res.json().catch(() => ({}))).error; throw e; }
     if (!res.ok) throw new Error('API error');
     const data = await res.json();
     renderBrandMatch(data);
     goTo('screen-brand-match');
   } catch(err) {
     goTo('screen-landing');
-    alert('Ella hit a snag — try again!');
+    alert(err.friendly || 'Ella hit a snag — try again!');
   }
 }
 function renderBrandMatch(data) {
@@ -9179,7 +9220,12 @@ chooseStylist = function (name) {
 const _goToJvu = goTo;
 goTo = function (id) {
   _goToJvu(id);
-  if (id === 'screen-owner') jvuHide(); else jvuShowFab();
+  if (id === 'screen-owner') { jvuHide(); return; }
+  // Leaving the front page while JARVIS only said hello (not talking, not typing, not working): he folds down to the
+  // orb, so his bar never sits on a screen's buttons. In the middle of something he stays open.
+  const bar = document.getElementById('jvu');
+  if (jvu.open && id !== 'screen-landing' && bar && bar.dataset.mode === 'asleep' && !jvu.typing) jvuClose();
+  else jvuShowFab();
 };
 const _openVoiceModeJvu = openVoiceMode;
 openVoiceMode = function () { if (jvu.open) jvuSleep(); _openVoiceModeJvu(); };   // one microphone at a time

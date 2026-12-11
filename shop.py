@@ -30,7 +30,7 @@ from alerts import search_result   # counts Serper credits; alerts the owner whe
 import unicodedata
 
 from brand_atlas import SITE_OVERRIDES
-from pro import owner_request
+from pro import client_ip, owner_request
 from regions import retailers_for
 
 shop = Blueprint('shop', __name__)
@@ -110,6 +110,48 @@ def _provider():
 
 
 _seen = threading.local()      # every result one product lookup saw (exact product names for the Google fallback)
+# _seen.gender ('women' | 'men' | '') and _seen.colours (Ella's colours) hold for one lookup too: see resolve()
+
+
+# ── Women's or men's: a piece for a women's look never opens a men's product (a men's "Athletic" chino for her plum
+# trousers), and the other way round. Read from a result's title and web address, and from the product page itself.
+_MEN_WORDS = re.compile(r"\b(?:men(?:['’]?s)?|man|male|boys?|gents?|menswear|homme|herren|hombre|uomo)\b", re.I)
+_WOMEN_WORDS = re.compile(r"\b(?:women(?:['’]?s)?|woman|ladies|lady|female|girls?|womenswear|femme|damen|mujer|donna)\b", re.I)
+_UNISEX = re.compile(r'\b(?:unisex|gender[- ]?neutral|all[- ]?gender)\b', re.I)
+
+
+def _gender_of(text):
+    """'men', 'women' or '': only when the text names one and not the other (a unisex piece is either)."""
+    t = re.sub(r'[-_/+.]', ' ', text or '')
+    if _UNISEX.search(t):
+        return ''
+    m, w = bool(_MEN_WORDS.search(t)), bool(_WOMEN_WORDS.search(t))
+    return 'men' if m and not w else 'women' if w and not m else ''
+
+
+def _wrong_gender(got):
+    """This lookup is for one gender and `got` ('men'/'women', or text naming one) is the other."""
+    want = getattr(_seen, 'gender', '') or ''
+    if got not in ('men', 'women'):
+        got = _gender_of(got)
+    return bool(want and got and got != want)
+
+
+def gender_word(gender):
+    return {"women": "women's", "men": "men's"}.get(gender or '', '')
+
+
+def page_gender(html):
+    """Who a product page is for, from its own title, its structured data's gender, or a one-word breadcrumb
+    ("Men", "Women's"). '' when it doesn't say (most pages): then it isn't ruled out."""
+    bits = [_meta(html, 'og:title') or '']
+    m = re.search(r'<title[^>]*>([^<]{0,300})', html, re.I)
+    if m:
+        bits.append(m.group(1))
+    bits += re.findall(r'"(?:suggestedGender|gender|targetGender|audienceGender)"\s*:\s*"([^"]{2,20})"', html)[:3]
+    for block in re.findall(r'"@type"\s*:\s*"BreadcrumbList"(.{0,3000})', html, re.S)[:1]:
+        bits += [c for c in re.findall(r'"name"\s*:\s*"([^"]{2,40})"', block)[:8] if len(c.split()) <= 2 and _gender_of(c)]
+    return _gender_of(' '.join(bits))
 
 
 def search_web(query, gl='in', num=10):
@@ -411,15 +453,38 @@ _LONGER = {'midi', 'maxi', 'gown', 'floor', 'column', 'long'}
 _PARTS = re.compile(r'\b(charms?|key ?rings?|key ?chains?|key ?fobs?|bag ?straps?|shoulder ?straps?|watch ?straps?|pouch(?:es)?|wallets?'
                     r'|card ?holders?|cases?|dust ?bags?|stickers?|trinkets?|candles?|perfumes?|fragrances?|eau de|gift ?cards?'
                     r'|lipsticks?|refills?|shoe ?laces?|insoles?|hangers?|swatch(?:es)?)\b', re.I)
-_COLOUR_GROUPS = [{'ivory', 'cream', 'ecru', 'white', 'offwhite', 'off'}, {'tan', 'camel', 'cognac', 'brown', 'chocolate', 'caramel'},
-                  {'navy', 'blue', 'cobalt'}, {'champagne', 'gold', 'beige', 'nude', 'sand'}, {'silver', 'grey', 'gray', 'pewter'},
-                  {'black', 'noir'}, {'pink', 'blush', 'rose'}, {'red', 'burgundy', 'scarlet', 'wine'}, {'green', 'olive', 'sage', 'emerald'},
-                  {'yellow', 'mustard'}, {'orange', 'rust'}, {'lilac', 'purple', 'lavender'}]
+_COLOUR_GROUPS = {
+    'white': {'ivory', 'cream', 'ecru', 'white', 'offwhite', 'bone', 'chalk'},
+    'brown': {'tan', 'camel', 'cognac', 'brown', 'chocolate', 'caramel', 'mocha', 'cocoa', 'espresso', 'coffee'},
+    'blue': {'navy', 'blue', 'cobalt', 'indigo', 'azure'},
+    'beige': {'champagne', 'beige', 'nude', 'sand', 'khaki', 'stone', 'oatmeal', 'taupe'},
+    'gold': {'gold', 'golden'},
+    'grey': {'silver', 'grey', 'gray', 'pewter', 'charcoal', 'slate', 'gunmetal'},
+    'black': {'black', 'noir', 'jet', 'onyx'},
+    'pink': {'pink', 'blush', 'rose', 'fuchsia', 'magenta'},
+    'red': {'red', 'burgundy', 'scarlet', 'wine', 'maroon', 'oxblood', 'cherry', 'crimson'},
+    'green': {'green', 'olive', 'sage', 'emerald', 'mint', 'forest'},
+    'teal': {'teal', 'turquoise', 'aqua'},
+    'yellow': {'yellow', 'mustard', 'lemon', 'butter'},
+    'orange': {'orange', 'rust', 'tangerine', 'terracotta', 'coral', 'peach'},
+    'purple': {'lilac', 'purple', 'lavender', 'violet', 'plum', 'aubergine', 'mauve', 'grape'},
+}
+# Next to each other, so not a clash: plum and wine, ivory and beige, silver and grey, gold and champagne.
+_NEAR_COLOURS = {frozenset(p) for p in [('purple', 'red'), ('purple', 'pink'), ('pink', 'red'), ('white', 'beige'), ('beige', 'brown'),
+                                       ('beige', 'gold'), ('gold', 'yellow'), ('orange', 'red'), ('orange', 'brown'), ('teal', 'blue'),
+                                       ('teal', 'green'), ('grey', 'black')]}
 
 
 def _colours(text):
     words = set(re.findall(r'[a-z]+', (text or '').lower()))
-    return {i for i, g in enumerate(_COLOUR_GROUPS) if g & words}
+    return {name for name, g in _COLOUR_GROUPS.items() if g & words}
+
+
+def _colour_clash(want, got):
+    """Both name a colour and none of the listing's is Ella's or next to it: a white waistcoat for her plum one."""
+    if not want or not got:
+        return False
+    return not any(w == g or frozenset((w, g)) in _NEAR_COLOURS for w in want for g in got)
 
 
 def _conflicts(name, text):
@@ -466,7 +531,7 @@ def relevance(name, brand, title, link, multi_brand=False):
         kind_hit = any(w in got or any(w in f and f & got for f in TYPE_FAMILIES) for w in kinds)
         score = (kind_hit + len(mats & got)) / (1 + len(mats))
         want_c, got_c = _colours(name), _colours(f'{title} {path_words}')
-        if want_c and got_c and not want_c & got_c:
+        if _colour_clash(want_c, got_c):
             return None                  # only a loose match, and another colour: not this piece
         if kind_hit and score >= 0.5:
             return 0.1 + 0.2 * score
@@ -496,6 +561,10 @@ def _rank(results, name, brand, domain=None, pattern=None, cc='in', trace=None):
             why = 'other site'
         elif not _is_product_url(link, pattern):
             why = 'not a product page'
+        elif _wrong_gender(f'{title} {urlparse(link).path}'):
+            why = 'for the other gender'
+        elif _colour_clash(getattr(_seen, 'colours', None), _colours(title)):
+            why = 'another colour'           # the listing's own name says so: a white waistcoat for a plum one
         else:
             multi = _registrable(host) in MULTI_BRAND and _norm(brand) not in _norm(_registrable(host))
             score = relevance(name, brand, title, link, multi)
@@ -544,17 +613,73 @@ def _money(amount, currency):
     return sym + (f'{v:,.0f}' if v == int(v) else f'{v:,.2f}')
 
 
-def page_price(html):
-    """The product page's own price: its price meta tags, else its structured data when that names one price only
-    (a page full of 'you may also like' prices is skipped rather than guessed)."""
+def price_parts(html):
+    """(amount, 'USD') read off a product page: its price meta tags, else its structured data when that names one
+    price only (a page full of 'you may also like' prices is skipped rather than guessed). (None, None) if not."""
     amount = _meta(html, 'product:price:amount') or _meta(html, 'og:price:amount')
     if amount:
-        return _money(amount, _meta(html, 'product:price:currency') or _meta(html, 'og:price:currency'))
-    prices = set(p.replace(',', '') for p in re.findall(r'"price"\s*:\s*"?(\d[\d,]*(?:\.\d+)?)"?', html))
-    currencies = set(c.upper() for c in re.findall(r'"priceCurrency"\s*:\s*"([A-Za-z]{3})"', html))
-    if len(prices) == 1 and len(currencies) == 1:
-        return _money(prices.pop(), currencies.pop())
-    return None
+        cur = _meta(html, 'product:price:currency') or _meta(html, 'og:price:currency')
+    else:
+        prices = set(p.replace(',', '') for p in re.findall(r'"price"\s*:\s*"?(\d[\d,]*(?:\.\d+)?)"?', html))
+        currencies = set(c.upper() for c in re.findall(r'"priceCurrency"\s*:\s*"([A-Za-z]{3})"', html))
+        if not (len(prices) == 1 and len(currencies) == 1):
+            return None, None
+        amount, cur = prices.pop(), currencies.pop()
+    try:
+        v = float(str(amount).replace(',', '').strip())
+    except ValueError:
+        return None, None
+    cur = str(cur or '').upper().strip()[:3]
+    return (v, cur) if _money(v, cur) else (None, None)
+
+
+def page_price(html):
+    """The product page's own price, written for people: '₹2,499', '$60'. None if it can't be read."""
+    v, cur = price_parts(html)
+    return _money(v, cur) if v is not None else None
+
+
+# ── Prices in the shopper's own currency: a checked "$60" on a ₹ look reads "≈ ₹5,300" (with "$60" beside it) ──
+_FX = {'t': 0.0, 'rates': {}}
+_FX_LOCK = threading.Lock()
+# Used only if the live rates can't be fetched; the Gulf currencies are pegged to the dollar.
+_FX_FALLBACK = {'USD': 1.0, 'INR': 88.0, 'EUR': 0.86, 'GBP': 0.75, 'AED': 3.6725, 'SAR': 3.75, 'AUD': 1.52, 'CAD': 1.38,
+                'SGD': 1.29, 'JPY': 150.0, 'HKD': 7.8, 'NZD': 1.7, 'CHF': 0.8, 'KRW': 1380.0, 'CNY': 7.1}
+
+
+def fx_rates():
+    """Units of each currency per US dollar: the European Central Bank's daily rates (Frankfurter, free, no key),
+    fetched at most twice a day; the fallback table fills any gap."""
+    with _FX_LOCK:
+        if _FX['rates'] and time.time() - _FX['t'] < 12 * 3600:
+            return _FX['rates']
+        live = {}
+        for url in ('https://api.frankfurter.dev/v1/latest?base=USD', 'https://api.frankfurter.app/latest?from=USD'):
+            try:
+                r = req.get(url, timeout=4)
+                got = (r.json() or {}).get('rates') or {}
+                if got.get('INR'):
+                    live = {k.upper(): float(v) for k, v in got.items() if isinstance(v, (int, float)) and v > 0}
+                    break
+            except (req.RequestException, ValueError) as e:
+                print('[shop] exchange rates:', type(e).__name__)
+        _FX['rates'] = {**_FX_FALLBACK, **live, 'USD': 1.0}
+        _FX['t'] = time.time() if live else time.time() - 11 * 3600     # no live rates: try again in an hour
+        return _FX['rates']
+
+
+def local_price(amount, currency, want):
+    """'≈ ₹5,300' for a price in another currency than the shopper's; None when it's already theirs or can't be done."""
+    cur, want = str(currency or '').upper(), str(want or '').upper()
+    if amount is None or not cur or not want or cur == want:
+        return None
+    rates = fx_rates()
+    if not rates.get(cur) or not rates.get(want):
+        return None
+    v = amount / rates[cur] * rates[want]
+    v = round(v, -2) if v >= 1000 else round(v)           # an estimate: no false precision
+    shown = _money(v, want)
+    return '≈ ' + shown if shown else None
 
 
 def page_image(html, base):
@@ -607,7 +732,8 @@ def check_page(url, pattern=None, cc='in'):
             or og_avail in ('out of stock', 'oos', 'outofstock')
         image = page_image(html, final)
         return {'state': 'ok', 'final': final, 'title': _meta(html, 'og:title'),
-                'image': image, 'sold_out': sold_out, 'price': page_price(html)}
+                'image': image, 'sold_out': sold_out, 'price': page_price(html), 'price_parts': price_parts(html),
+                'gender': page_gender(html)}
     except (req.RequestException, UnicodeError) as e:
         return {'state': 'unknown', 'error': type(e).__name__}
 
@@ -619,13 +745,14 @@ def _choose(ranked, pattern, cc, trace=None, budget=3):
         c = check_page(link, pattern, cc)
         if trace is not None:
             trace.append({'check': link, **{k: v for k, v in c.items() if k != 'image'}})
-        if c['state'] == 'dead':
-            continue
+        if c['state'] == 'dead' or _wrong_gender(c.get('gender') or ''):
+            continue                                  # gone, or the page says it's for the other gender
         found = {'url': c.get('final') or link, 'title': _clean_title(c.get('title') or title), 'raw': c.get('title') or title}
         if c.get('image'):
             found['image'] = c['image']
         if c.get('price'):
             found['price'] = c['price']               # the real price, read off the product page
+            found['amount'], found['currency'] = c.get('price_parts') or (None, None)
         if c['state'] == 'ok' and c.get('sold_out'):
             found['sold_out'] = True
             fallback = fallback or found
@@ -730,7 +857,8 @@ def _open_search(brand, name, gl, trace=None):
     """Anywhere on the web that sells it: a product page from any shop, with the brand's name on it."""
     if not brand:
         return None
-    q = f'{brand} {(key_words(name) if _descriptive(name) else "") or name}'
+    gw = gender_word(getattr(_seen, 'gender', ''))
+    q = f'{brand} {gw + " " if gw else ""}{(key_words(name) if _descriptive(name) else "") or name}'
     results = [(t, l) for t, l in search_web(q, gl) if l.startswith('https://') and not NOT_SHOPS.search(_host(l))
                and _branded(brand, t, l)]
     step = [] if trace is not None else None
@@ -748,18 +876,22 @@ def _same_kind(brand, name, gl, home, trace=None):
         return None
     kind = kinds[-1]
     fam = set(_families({_stem(_ascii(kind))}))
-    q = f'site:{home} {kind}' if home else f'{brand} {kind}'
+    gw = gender_word(getattr(_seen, 'gender', ''))
+    kind_q = f'{gw} {kind}' if gw else kind               # "women's trousers": never the men's range's chinos
+    q = f'site:{home} {kind_q}' if home else f'{brand} {kind_q}'
     pattern = (known_site(brand) or (None, None))[1] if home else None
+    want_colours = _colours(name) | (getattr(_seen, 'colours', None) or set())
     colours = {c.lower() for c in _COLOUR_WORDS.findall(name)}
     ranked = []
     for pos, (t, l) in enumerate(search_web(q, gl)):
         host = _host(l) if l.startswith('https://') else ''
         path_words = urlparse(l).path.replace('-', ' ').replace('_', ' ').replace('/', ' ')
         same_site = bool(home) and (host == home or host.endswith('.' + home))
-        want_c, got_c = _colours(name), _colours(f'{t} {path_words}')
+        got_c = _colours(f'{t} {path_words}')
         if (host and not NOT_SHOPS.search(host) and _is_product_url(l, pattern if same_site else None)
                 and set(_families(_tokens(t) | _tokens(path_words))) & fam and (same_site or _branded(brand, t, l))
-                and not _conflicts(name, f'{t} {path_words}') and not (want_c and got_c and not want_c & got_c)):
+                and not _conflicts(name, f'{t} {path_words}') and not _colour_clash(want_colours, got_c)
+                and not _wrong_gender(f'{t} {urlparse(l).path}')):
             ranked.append((-(len(colours & {c.lower() for c in _COLOUR_WORDS.findall(t + ' ' + path_words)})), pos, t, l))
         if trace is not None:
             trace.append({'closest_kind': kind, 'title': t, 'link': l})
@@ -804,8 +936,9 @@ def google_link(brand, name):
     return 'https://www.google.com/search?q=' + quote_plus(f'{brand} {name}'.strip())
 
 
-def _cache_key(brand, name, country, store, closest):
-    return f'{(country or "IN").lower()}|{(brand or "").strip().lower()}|{(name or "").strip().lower()}|{(store or "").lower()}|{int(bool(closest))}'
+def _cache_key(brand, name, country, store, closest, gender='', colours=''):
+    return (f'{(country or "IN").lower()}|{(brand or "").strip().lower()}|{(name or "").strip().lower()}|{(store or "").lower()}'
+            f'|{int(bool(closest))}|{gender or ""}|{(colours or "").strip().lower()}')
 
 
 def _cached(key):
@@ -814,15 +947,20 @@ def _cached(key):
     return bool(hit) and time.time() - hit[0] < CACHE_SECONDS
 
 
-def resolve(brand, name, country='IN', store=None, trace=None, closest=True):
+def resolve(brand, name, country='IN', store=None, trace=None, closest=True, gender='', colours=''):
+    """gender: 'women'/'men' for a look's piece (never the other gender's product); colours: the colour words from
+    Ella's description of it, when its name hasn't any (never a listing that's plainly another colour)."""
     _seen.results, _seen.budget, _seen.failed = [], MAX_SEARCHES, False
+    _seen.gender = gender if gender in ('women', 'men') else ''
+    _seen.colours = _colours(f'{name} {colours}')
     try:
-        return _resolve(brand, name, country, store, trace, closest)
+        return _resolve(brand, name, country, store, trace, closest, _seen.gender, colours)
     finally:
         _seen.results = _seen.budget = None
+        _seen.gender, _seen.colours = '', set()
 
 
-def _resolve(brand, name, country='IN', store=None, trace=None, closest=True):
+def _resolve(brand, name, country='IN', store=None, trace=None, closest=True, gender='', colours=''):
     """{'url', 'title', ['image', 'sold_out', 'closest']}: the product page itself (in `country`), else the closest real
     piece of the same kind from that brand (closest: True; never for a muse's own piece).
     If no product page can be linked: {'url': None, 'name': the real product's exact name if any search saw one,
@@ -832,7 +970,7 @@ def _resolve(brand, name, country='IN', store=None, trace=None, closest=True):
     if not name:
         return None
     gl = (country or 'IN').lower()
-    key = _cache_key(brand, name, country, store, closest)
+    key = _cache_key(brand, name, country, store, closest, gender, colours)
     with _cache_lock:
         hit = _cache.get(key)
         if hit and trace is None and time.time() - hit[0] < CACHE_SECONDS:
@@ -867,7 +1005,8 @@ def _resolve(brand, name, country='IN', store=None, trace=None, closest=True):
     if not found:   # the big stores that deliver in this country, brand required
         stores = [d for d in retailers_for(country) if d not in tried][:8]
         if stores:
-            q = f'{brand} {(key_words(name) if _descriptive(name) else "") or name} (' + ' OR '.join(f'site:{d}' for d in stores) + ')'
+            gw = gender_word(getattr(_seen, 'gender', ''))
+            q = f'{brand} {gw + " " if gw else ""}{(key_words(name) if _descriptive(name) else "") or name} (' + ' OR '.join(f'site:{d}' for d in stores) + ')'
             step = [] if trace is not None else None
             ranked = _rank(search_web(q, gl), name, brand, cc=gl, trace=step)
             if trace is not None:
@@ -927,26 +1066,28 @@ def with_kind(name, category):
     return f'{name} {kinds[-1].lower()}' if kinds else name
 
 
-def _dupe_key(name, country, description=''):
-    return f'dupe|{(country or "IN").lower()}|{dupe_words(name, description).lower()}'
+def _dupe_key(name, country, description='', gender=''):
+    return f'dupe|{(country or "IN").lower()}|{dupe_words(name, description).lower()}|{gender or ""}'
 
 
-def dupe(name, country='IN', description='', trace=None):
+def dupe(name, country='IN', description='', trace=None, gender=''):
     _seen.results, _seen.budget, _seen.failed = [], MAX_SEARCHES, False
+    _seen.gender = gender if gender in ('women', 'men') else ''
     try:
-        return _dupe(name, country, description, trace)
+        return _dupe(name, country, description, trace, _seen.gender)
     finally:
         _seen.results = _seen.budget = None
+        _seen.gender = ''
 
 
-def _dupe(name, country='IN', description='', trace=None):
+def _dupe(name, country='IN', description='', trace=None, gender=''):
     """{'url', 'title', 'image', 'store', 'dupe': True}: the same kind of piece, same colour first, from a high-street
     shop that delivers to `country`. {'url': None, 'none': True} if there isn't one."""
     words = dupe_words(name, description)
     if not words:
         return {'url': None, 'none': True}
     gl = (country or 'IN').lower()
-    key = _dupe_key(name, country, description)
+    key = _dupe_key(name, country, description, gender)
     with _cache_lock:
         hit = _cache.get(key)
         if hit and trace is None and time.time() - hit[0] < CACHE_SECONDS:
@@ -958,7 +1099,8 @@ def _dupe(name, country='IN', description='', trace=None):
         if not q:
             continue
         results = []
-        for t, l in search_web(f'{q} (' + ' OR '.join(f'site:{d}' for d in stores) + ')', gl):
+        gw = gender_word(gender)
+        for t, l in search_web(f'{gw + " " if gw else ""}{q} (' + ' OR '.join(f'site:{d}' for d in stores) + ')', gl):
             host = _registrable(_host(l)) if l.startswith('https://') else ''
             if host in stores and _is_product_url(l, (known_site(host) or (None, None))[1]):
                 results.append((t, l))
@@ -1003,7 +1145,7 @@ _inflight = {}
 _inflight_lock = threading.RLock()
 
 
-def from_url(url, cc, brand, name, store, closest=True):
+def from_url(url, cc, brand, name, store, closest=True, gender='', colours=''):
     """A piece that came with its exact product page (Dupe a look's photo look-alikes, found by Google Lens): that page
     if it's live, read like any other match (real title, photo, price, sold out); otherwise the usual search."""
     c = check_page(url, None, cc.lower())
@@ -1013,10 +1155,11 @@ def from_url(url, cc, brand, name, store, closest=True):
             found['image'] = c['image']
         if c.get('price'):
             found['price'] = c['price']
+            found['amount'], found['currency'] = c.get('price_parts') or (None, None)
         if c.get('sold_out'):
             found['sold_out'] = True
         return found
-    return resolve(brand, name, cc, store, closest=closest)
+    return resolve(brand, name, cc, store, closest=closest, gender=gender, colours=colours)
 
 
 def _lookup(key, args):
@@ -1024,12 +1167,13 @@ def _lookup(key, args):
     with _inflight_lock:
         f = _inflight.get(key)
         if f is None:
+            g, col = (args[8], args[9]) if len(args) > 9 else ('', '')
             if args[5]:
-                job = lambda: dupe(args[1], args[2], args[6])
+                job = lambda: dupe(args[1], args[2], args[6], gender=g)
             elif len(args) > 7 and args[7]:
-                job = lambda: from_url(args[7], args[2], args[0], args[1], args[3], args[4])
+                job = lambda: from_url(args[7], args[2], args[0], args[1], args[3], args[4], g, col)
             else:
-                job = lambda: resolve(*args[:4], closest=args[4])
+                job = lambda: resolve(*args[:4], closest=args[4], gender=g, colours=col)
             f = _runner.submit(job)
             _inflight[key] = f
             f.add_done_callback(lambda _f: _forget(key, _f))
@@ -1055,16 +1199,28 @@ def shop_links():
     items = (body.get('items') or [])[:MAX_ITEMS]
     if not items or not _provider():
         return jsonify({'links': [None] * len(items)})
-    ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    ip = client_ip()
     cc = country_code(body)
     # a piece with "dupe": an affordable piece like it, from the high street (for one that can't be bought)
     def page(it):     # an exact product page sent along (Dupe a look's look-alikes): https on a public host only
         u = str(it.get('url') or '')[:500]
         return u if u.startswith('https://') and _safe_host(_host(u)) else ''
+    look_gender = str(body.get('gender') or '').lower()
+
+    def gender_of(it):     # a couple's piece says whose it is ("Her — Dress"); else the look's own
+        g = str(it.get('gender') or '').lower()
+        cat = str(it.get('category') or '').strip().lower()
+        if cat.startswith('her'):
+            g = 'women'
+        elif cat.startswith('him'):
+            g = 'men'
+        g = g or look_gender
+        return g if g in ('women', 'men') else ''
     args = [(str(it.get('brand', ''))[:80], with_kind(str(it.get('name', ''))[:160], str(it.get('category', ''))[:60]), cc,
              str(it.get('store', ''))[:80], not it.get('worn'), bool(it.get('dupe')), str(it.get('description', ''))[:300],
-             page(it)) for it in items]
-    keys = [_dupe_key(a[1], cc, a[6]) if a[5] else (_cache_key(*a[:5]) + ('|' + a[7] if a[7] else '')) for a in args]
+             page(it), gender_of(it), ' '.join(re.findall(r'[a-z]+', str(it.get('colours') or '').lower()))[:60]) for it in items]
+    keys = [_dupe_key(a[1], cc, a[6], a[8]) if a[5]
+            else (_cache_key(*a[:5], a[8], a[9]) + ('|' + a[7] if a[7] else '')) for a in args]
     with _inflight_lock:
         new = sum(1 for k in set(keys) if k not in _inflight and not _cached(k))
     if new and not owner_request() and not _allowed(ip, new):
@@ -1072,6 +1228,7 @@ def shop_links():
                         'error': 'slow down'}), 429
     # Answer within DEADLINE: a piece still searching comes back as {'pending': True} and keeps going here,
     # so the app's next call collects it (from the cache, or by waiting on the same search).
+    want_cur = str(body.get('currency') or ('INR' if cc == 'IN' else 'USD')).upper()[:3]
     jobs = [_lookup(k, a) for k, a in zip(keys, args)]
     wait(jobs, timeout=DEADLINE)
     links = []
@@ -1082,7 +1239,14 @@ def shop_links():
             print('[shop] lookup failed:', repr(f.exception()))
             links.append({'unavailable': True} if a[5] else {'unavailable': True, 'google': google_link(a[0], a[1])})
         else:
-            links.append(f.result())
+            r = f.result()
+            r = dict(r) if isinstance(r, dict) else r       # the cached answer stays as it is
+            if isinstance(r, dict):
+                amount, cur = r.pop('amount', None), r.pop('currency', None)
+                local = local_price(amount, cur, want_cur) if r.get('price') else None
+                if local:
+                    r['price_local'] = local                # "≈ ₹5,300", shown with the shop's own "$60"
+            links.append(r)
     return jsonify({'links': links})
 
 
@@ -1096,12 +1260,13 @@ def shop_check():
                         'try': '/api/shop-check?brand=Zara&name=linen%20blend%20shirt&country=IN&store=zara.com'})
     if not provider:
         return jsonify({'search': 'none: set SERPER_API_KEY on Render'}), 503
-    ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    ip = client_ip()
     if not owner_request() and not _allowed(ip):
         return jsonify({'error': 'slow down'}), 429
     trace = []
     if args.get('dupe'):        # /api/shop-check?dupe=1&name=silver%20metallic%20gown&country=IN
         return jsonify({'search': provider, 'result': dupe(args.get('name', '')[:160], country_code(args), args.get('description', '')[:300], trace),
                         'steps': trace})
-    result = resolve(args.get('brand', '')[:80], args.get('name', '')[:160], country_code(args), args.get('store', '')[:80], trace)
+    result = resolve(args.get('brand', '')[:80], args.get('name', '')[:160], country_code(args), args.get('store', '')[:80], trace,
+                     gender=args.get('gender', ''), colours=args.get('colours', '')[:60])
     return jsonify({'search': provider, 'result': result, 'steps': trace})

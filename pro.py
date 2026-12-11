@@ -119,8 +119,22 @@ def next_reset():
     return int((t.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp())
 
 
+_ip_source_logged = []
+
+
 def client_ip():
-    return (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    """The visitor's address, for per-visitor limits. Render's proxy keeps any X-Forwarded-For the visitor sent and
+    adds to it, so its first entry can be made up by a script. Cloudflare, in front of Render, writes its own
+    CF-Connecting-IP / True-Client-IP over anything the visitor sent: use those when they're there."""
+    for h in ('CF-Connecting-IP', 'True-Client-IP'):
+        v = (request.headers.get(h) or '').strip()
+        if v:
+            if not _ip_source_logged:
+                _ip_source_logged.append(h); print(f'[pro] visitor address from {h}')
+            return v[:64]
+    if not _ip_source_logged:
+        _ip_source_logged.append('xff'); print('[pro] visitor address from X-Forwarded-For (no Cloudflare header)')
+    return (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()[:64]
 
 
 def to_ts(value):

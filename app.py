@@ -9,9 +9,10 @@ from shop import country_code, find_image
 from regions import brands_for, prompt_note, atlas_pool, country_rule
 from brand_atlas import ATLAS, TIER_FOR_BUDGET
 import re
-from pro import owner_request, refund_look
+import time
+from pro import client_ip, owner_request, refund_look
 from looks import create_unique, stream_unique, RepeatError, STYLE_MODEL   # every look checked against every look ever given
-from looks import wants_indian, TIER_EXAMPLES
+from looks import wants_indian, TIER_EXAMPLES, tier_misses
 from alerts import watch_claude, voice_result, voice_problem, ServiceDown, bp as alerts_bp   # tells the owner when an API runs low
 from growth import sign_look, track, bp as growth_bp   # shareable "Rate my fit" links, boards, challenge, stats
 import daily                                            # today's fit, Sunday Edit, characters, reels
@@ -205,6 +206,11 @@ def _line(ev):
 def _finished(data, text):
     """The finished look, signed so it can be shared, and counted."""
     look = json.loads(_strip_fences(text))
+    try:              # pieces still outside the budget after Ella's one restyle: the app tucks them behind "Show it anyway"
+        for i, why in tier_misses(look, data):
+            look['items'][i]['off_tier'] = why
+    except Exception as e:
+        print('[look] budget flag skipped:', repr(e))
     import muses
     bank = data.get('_muse_bank') or []
     real = next((o for o in bank if o.get('id') == look.get('outfit_id')), None) if isinstance(look, dict) else None
@@ -939,11 +945,15 @@ Never create a fictional product title to make an outfit sound luxurious.
 
 # 8. PRODUCT SEARCH AND VERIFICATION — CRITICAL APP INTEGRATION RULE
 
+This section is how the app works behind the scenes. Never write about it to the shopper: the look name, the opening note, the outfit direction, the palette, the silhouette and every piece's description never mention a search engine, checking, verification, specifications, listings, estimates or delivery checks. The shopper only ever reads a stylist talking about clothes.
+
 The AI and the product-search engine have different responsibilities.
 
 ## AI responsibility
 
 The AI develops the outfit and provides precise product specifications that can be used to find matching real products.
+
+Every piece comes from the right range: {'women’s pieces for her and men’s pieces for him' if gender == 'couple' else ('the men’s range' if gender == 'men' else 'the women’s range')}. A brand’s men’s chino is never her trousers, and its women’s blazer is never his.
 
 The AI must not claim to have verified a product, its price or its availability if it has not actually accessed a retailer listing.
 
@@ -1184,8 +1194,8 @@ Use exactly this structure:
       "name": "Exact verified product name if known, otherwise precise plain-language garment description",
       "brand": "Actual brand name",
       "store": "Known retailer website as a bare domain, or an empty string if unknown",
-      "price": "Realistic estimated target price with currency symbol; do not present an estimate as verified",
-      "description": "A precise explanation of the garment's colour, material, cut, design details and why it belongs in the outfit."
+      "price": "A realistic price for this piece, with the currency symbol only, e.g. ₹3,990 (no words like target or estimate: the app labels it)",
+      "description": "One or two sentences in {name}'s voice, to the shopper: the piece's colour, fabric, cut and details, and why it makes the look. A stylist talking, never shopping instructions (no 'Look for…', 'Seek…', 'Choose a…')."
     }}
   ],
   "styling_notes": {{
@@ -1206,7 +1216,7 @@ JSON REQUIREMENTS:
 - Do not invent verified prices or stock information.
 - Use the user's selected currency.
 - Do not include products that are unrelated to the outfit.
-- Keep all descriptions specific and useful for product discovery.
+- Keep every description specific (colour, fabric, cut) and written to the shopper, in {name}'s voice.
 
 ---
 
@@ -1417,9 +1427,29 @@ Return ONLY valid JSON in the standard outfit format:
         return jsonify({"error": str(e)}), 500
 
 
+_bm_hits = {}
+
+
+def _brand_match_allowed(ip, per_hour=6):
+    now = time.time()
+    hits = [t for t in _bm_hits.get(ip, []) if now - t < 3600]
+    if len(hits) >= per_hour:
+        _bm_hits[ip] = hits
+        return False
+    hits.append(now)
+    _bm_hits[ip] = hits
+    if len(_bm_hits) > 5000:                     # forget old visitors now and then
+        for k in [k for k, v in _bm_hits.items() if not v or now - v[-1] > 3600]:
+            _bm_hits.pop(k, None)
+    return True
+
+
 @app.route('/api/brand-match', methods=['POST'])
 def brand_match():
-    """Match the user's style profile to brands worth exploring."""
+    """Match the user's style profile to brands worth exploring. Not one of the free looks, but capped per visitor
+    (a script can't run it all day on the AI bill)."""
+    if not owner_request() and not _brand_match_allowed(client_ip()):
+        return jsonify({'error': 'Brand Match needs a breather. Try again in a little while.'}), 429
     data = request.json
     style_profile = data.get('style_profile', '')
     quiz = data.get('quiz', {})
@@ -1495,7 +1525,7 @@ def image_search():
     import shop as _shop
     q, gl = query + ' product', country_code(data).lower()
     if not _shop.image_cached(q, gl, page) and not _shop.owner_request():
-        ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+        ip = client_ip()
         if not _shop._allowed(ip):
             return jsonify({'image_url': None, 'error': 'slow down'}), 429
     return jsonify({'image_url': find_image(q, gl=gl, page=page)})
@@ -1621,7 +1651,7 @@ def tts():
             if len(_tts_cache) < 64:
                 _tts_cache[cache_key] = audio
             return Response(audio, mimetype='audio/mpeg')
-    ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    ip = client_ip()
     if not owner_request() and not _tts_allowed(ip):
         return jsonify({'error': 'slow down'}), 429
     spoken = None
@@ -1692,7 +1722,7 @@ def transcribe():
         return jsonify({'error': 'empty recording'}), 400
     if len(data) > STT_MAX_BYTES:
         return jsonify({'error': 'recording too long'}), 413
-    ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    ip = client_ip()
     now = time.time()
     q = _stt_hits.setdefault(ip, deque())
     while q and now - q[0] > 600:
@@ -1732,7 +1762,9 @@ def transcribe():
 from pro import init_pro
 from legal import legal
 from shop import shop
-init_pro(app, ['get_outfit', 'restyle'])
+# Every request that has Ella write looks counts toward the free looks: a look, a restyle, and Plan My Day (its
+# three looks for one day count as one)
+init_pro(app, ['get_outfit', 'restyle', 'plan_day'])
 app.register_blueprint(legal)
 app.register_blueprint(shop)   # /api/shop-links: real product pages for the Shop buttons
 app.register_blueprint(alerts_bp)   # /api/owner/*: API status, balances, test alert (owner only)
