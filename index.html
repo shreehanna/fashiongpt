@@ -659,6 +659,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .tryon-spinner { animation-duration: 3s; } }
 .tryon-img { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: 14px; background: var(--bg2); }
 .tryon-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tryon-actions .btn-secondary { white-space: nowrap; padding-inline: 10px; letter-spacing: 0.08em; }   /* one line each, even in the narrow popup */
 .tryon-actions > * { flex: 1 1 140px; text-align: center; text-decoration: none; }
 .tryon-error { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); color: var(--fg); font-size: 13px; line-height: 1.5; }
 .tryon-error .btn-primary { margin-top: 10px; width: 100%; }
@@ -2570,8 +2571,8 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
       <img id="tryon-img" class="tryon-img" alt="You, wearing this look (an AI preview)">
       <p class="tryon-small">AI preview: the fit and colours of the real pieces may differ.</p>
       <div class="tryon-actions">
-        <a class="btn-secondary" id="tryon-save" download="my-e-and-l-look.jpg">⬇ Save picture</a>
-        <button class="btn-secondary" type="button" onclick="tryOnAgain()">Try another photo</button>
+        <a class="btn-secondary" id="tryon-save" download="my-e-and-l-look.jpg">⬇ Save</a>
+        <button class="btn-secondary" type="button" onclick="tryOnAgain()">New photo</button>
       </div>
     </div>
     <div class="tryon-error" id="tryon-error" hidden></div>
