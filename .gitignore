@@ -1,2 +1,13 @@
 __pycache__/
 *.db
+.env
+.env.*
+*.pem
+*.key
+closet.json
+*.sqlite
+*.zip
+.DS_Store
+.venv/
+venv/
+graphify-out/
