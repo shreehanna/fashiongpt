@@ -43,7 +43,10 @@ NOT_FOR_TRYON = re.compile(r'\b(bikini|swim\w*|monokini|tankini|lingerie|bra|bra
 
 
 def init():
-    db('CREATE TABLE IF NOT EXISTS el_tryon (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, day))')
+    try:              # a database that's down (or over its quota) must never stop the whole app from starting
+        db('CREATE TABLE IF NOT EXISTS el_tryon (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, day))')
+    except Exception as e:
+        print('[tryon] database not reachable at start, carrying on:', repr(e)[:160])
 
 
 def ready():

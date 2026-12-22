@@ -54,8 +54,11 @@ BUDGETS = ('everyday', 'midrange', 'luxury')
 
 def init(client, quick_model, style_model):
     _ai.update(client=client, quick=quick_model, style=style_model)
-    db('CREATE TABLE IF NOT EXISTS el_daily (who TEXT NOT NULL, day TEXT NOT NULL, what TEXT NOT NULL, '
-       'n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, day, what))')
+    try:              # never let a database that's down stop the app from starting
+        db('CREATE TABLE IF NOT EXISTS el_daily (who TEXT NOT NULL, day TEXT NOT NULL, what TEXT NOT NULL, '
+           'n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, day, what))')
+    except Exception as e:
+        print('[concierge] database not reachable at start, carrying on:', repr(e)[:160])
 
 
 # ── today's counts ────────────────────────────────────────────────────────────

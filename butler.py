@@ -38,9 +38,19 @@ LISTEN_FOR = ['JARVIS', 'Ella', 'Léon', 'E&L', 'WhatsApp', 'FaceTime', 'Sunday 
 _lock = threading.Lock()
 
 
+# When the next unsent reminder is due (unix time). None = not known yet: look once. The loop only asks the database
+# when this time has come, so with nothing pending the database is left alone and can sleep (Neon's free plan counts
+# every minute it's awake; a check every 30 seconds kept it awake all month and used up the quota).
+_next_due = [None]
+NO_REMINDERS = float('inf')
+
+
 def init():
-    db('CREATE TABLE IF NOT EXISTS el_reminders (id TEXT PRIMARY KEY, due INTEGER NOT NULL, text TEXT NOT NULL, '
-       'sent INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)')
+    try:              # a database that's down must never stop the app from starting
+        db('CREATE TABLE IF NOT EXISTS el_reminders (id TEXT PRIMARY KEY, due INTEGER NOT NULL, text TEXT NOT NULL, '
+           'sent INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)')
+    except Exception as e:
+        print('[butler] database not reachable at start, carrying on:', repr(e)[:160])
     threading.Thread(target=_loop, name='el-reminders', daemon=True).start()
 
 
@@ -368,7 +378,10 @@ def remind(when, text):
     if not due or not text:
         return None
     rid = secrets.token_hex(3)
-    db('INSERT INTO el_reminders (id, due, text, sent, created) VALUES (%s, %s, %s, 0, %s)', (rid, max(due, int(time.time())), text, int(time.time())))
+    at = max(due, int(time.time()))
+    db('INSERT INTO el_reminders (id, due, text, sent, created) VALUES (%s, %s, %s, 0, %s)', (rid, at, text, int(time.time())))
+    if _next_due[0] is not None:
+        _next_due[0] = min(_next_due[0], at)       # the loop wakes for it
     return {'id': rid, 'due': due, 'text': text}
 
 
@@ -391,17 +404,19 @@ def due_now():
         return 0
     try:
         rows = db('SELECT id, text FROM el_reminders WHERE sent = 0 AND due <= %s ORDER BY due', (int(time.time()),), many=True) or []
-        if not rows:
-            return 0
-        import push
-        for rid, text in rows:
-            db('UPDATE el_reminders SET sent = 1 WHERE id = %s', (rid,))
-            push.notify_owner({'title': 'JARVIS: reminder', 'body': text, 'tag': 'reminder-' + rid,
-                               'url': '/?open=owner', 'ttl': 6 * 3600})
-        db('DELETE FROM el_reminders WHERE sent = 1 AND due < %s', (int(time.time()) - 7 * 86400,))
+        if rows:
+            import push
+            for rid, text in rows:
+                db('UPDATE el_reminders SET sent = 1 WHERE id = %s', (rid,))
+                push.notify_owner({'title': 'JARVIS: reminder', 'body': text, 'tag': 'reminder-' + rid,
+                                   'url': '/?open=owner', 'ttl': 6 * 3600})
+            db('DELETE FROM el_reminders WHERE sent = 1 AND due < %s', (int(time.time()) - 7 * 86400,))
+        nxt = db('SELECT MIN(due) FROM el_reminders WHERE sent = 0', one=True)
+        _next_due[0] = int(nxt[0]) if nxt and nxt[0] is not None else NO_REMINDERS
         return len(rows)
     except Exception as e:
         print('[butler] reminders failed:', repr(e)[:200])
+        _next_due[0] = time.time() + 600            # database away: try again in 10 minutes, not every 30 seconds
         return 0
     finally:
         _lock.release()
@@ -410,7 +425,8 @@ def due_now():
 def _loop():
     while True:
         time.sleep(30)
-        due_now()
+        if _next_due[0] is None or time.time() >= _next_due[0]:
+            due_now()                               # only when a reminder can be due (or we don't know yet)
 
 
 # ── live search (Serper) ──────────────────────────────────────────────────────
