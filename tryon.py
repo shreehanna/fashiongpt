@@ -134,6 +134,14 @@ def _jpeg_url(data, edge):
 def _product_photo(url):
     """A piece's product photo, fetched here (so a shop that blocks hotlinking still works), or None."""
     import muses
+    if isinstance(url, str) and url.startswith('data:image/'):      # the shopper's own photo of their piece
+        m = re.match(r'^data:image/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$', url)
+        if not m or len(url) > 3_000_000:
+            return None
+        try:
+            return _jpeg_url(base64.b64decode(m.group(1), validate=True), 768)
+        except Exception:
+            return None
     if not url or not muses._public_https(url):
         return None
     try:

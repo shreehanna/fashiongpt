@@ -738,6 +738,15 @@ body {
   cursor: pointer; transition: border-color 0.18s;
 }
 .closet-upload-zone:hover { border-color: var(--accent); }
+/* Complete an Outfit: a photo of the shopper's own piece */
+.complete-photo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px dashed var(--border);
+  border-radius: var(--r); background: var(--card); color: var(--fg2); font-size: 14px; cursor: pointer; transition: border-color .18s; }
+.complete-photo:hover { border-color: var(--accent); }
+.complete-photo input { display: none; }
+.complete-photo img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+.complete-photo small { display: block; margin-top: 2px; color: var(--fg3); font-size: 11px; }
+.cp-remove { background: none; border: 0; padding: 6px 0 0; color: var(--fg3); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.oi-img-wrap .oi-img.is-own { object-fit: contain; background: var(--card); }
 .closet-upload-zone input { display: none; }
 .upload-icon { font-size: 32px; margin-bottom: 8px; }
 .upload-text { font-size: 14px; color: var(--fg2); }
@@ -2852,9 +2861,29 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
       <div class="sc-title">✨ Complete an Outfit</div>
       <button class="sc-close" onclick="closeCompleteLook()">✕</button>
     </div>
-    <p style="font-size:14px;color:var(--fg2);margin-bottom:16px">Tell Ella one piece you have and she'll build the rest of the look around it.</p>
-    <div class="quiz-label">Your anchor piece</div>
-    <input id="complete-input" class="quiz-input" placeholder="e.g. wide-leg beige trousers, leather biker jacket, printed silk midi dress..." />
+    <p style="font-size:14px;color:var(--fg2);margin-bottom:16px">Show Ella one piece you have, or tell her about it, and she'll build the rest of the look around it.</p>
+    <div class="quiz-label">Your piece</div>
+    <label class="complete-photo" id="complete-photo-pick">
+      <input type="file" accept="image/*" onchange="pickCompletePhoto(event)" />
+      <img id="complete-photo-img" alt="Your piece" hidden />
+      <span id="complete-photo-text">📷 Add a photo of it<small>Best: the piece on its own, in daylight</small></span>
+    </label>
+    <button type="button" class="cp-remove" id="complete-photo-remove" hidden onclick="clearCompletePhoto()">Remove photo</button>
+    <div class="quiz-label mt16">Which piece is it?</div>
+    <select id="complete-kind" class="quiz-input">
+      <option value="">Let Ella work it out</option>
+        <optgroup label="Tops"><option>Top</option><option>Shirt</option><option>T-shirt</option><option>Blouse</option><option>Crop top</option><option>Corset</option><option>Bodysuit</option><option>Tank top</option><option>Sweater</option><option>Cardigan</option><option>Hoodie</option></optgroup>
+        <optgroup label="Dresses & sets"><option>Dress</option><option>Jumpsuit</option><option>Co-ord set</option><option>Suit</option></optgroup>
+        <optgroup label="Bottoms"><option>Bottom</option><option>Trousers</option><option>Jeans</option><option>Skirt</option><option>Shorts</option><option>Leggings</option></optgroup>
+        <optgroup label="Outerwear"><option>Jacket</option><option>Blazer</option><option>Coat</option><option>Waistcoat</option><option>Shrug</option></optgroup>
+        <optgroup label="Indian wear"><option>Kurta</option><option>Saree</option><option>Lehenga</option><option>Dupatta</option><option>Sherwani</option></optgroup>
+        <optgroup label="Legwear"><option>Stockings</option><option>Tights</option><option>Socks</option></optgroup>
+        <optgroup label="Shoes"><option>Heels</option><option>Flats</option><option>Sandals</option><option>Sneakers</option><option>Boots</option><option>Loafers</option><option>Mules</option></optgroup>
+        <optgroup label="Bags"><option>Bag</option><option>Handbag</option><option>Clutch</option><option>Tote</option><option>Backpack</option></optgroup>
+        <optgroup label="Jewellery"><option>Necklace</option><option>Earrings</option><option>Bracelet</option><option>Bangles</option><option>Ring</option><option>Toe ring</option><option>Anklet</option><option>Nose ring</option><option>Brooch</option></optgroup>
+        <optgroup label="Accessories"><option>Watch</option><option>Belt</option><option>Scarf</option><option>Hat</option><option>Sunglasses</option><option>Hair accessory</option><option>Tie</option><option>Gloves</option></optgroup>
+    </select>
+    <input id="complete-input" class="quiz-input mt16" placeholder="Or describe it, e.g. Zara beaded halter top" />
     <div class="quiz-label mt16">For what occasion? <span style="color:var(--fg3);font-size:11px;text-transform:none;letter-spacing:0">(optional)</span></div>
     <input id="complete-occasion" class="quiz-input" placeholder="e.g. dinner date, office, brunch..." />
     <div class="sc-actions" style="margin-top:16px">
@@ -3435,20 +3464,26 @@ function addResultItem(item, anchors, draft, grid) {
   anchors.push(div.querySelector('.oi-shop'));
   // The photo is of the product the button opens, so it waits for the shop lookup (cardPhoto); a closet piece
   // has nothing to look up.
-  if (!draft && (item.brand === 'From my closet' || !item.brand)) loadItemImage(div, item);
+  if (!draft && !item.own_photo && (item.brand === 'From my closet' || !item.brand)) loadItemImage(div, item);
   return div;
 }
 // Text goes in as text (never as HTML), so a piece can be filled in while Ella is still writing it.
 function fillResultItem(div, item) {
   const set = (sel, v) => { const el = div.querySelector(sel); if (el) el.textContent = v || ''; };
+  const mine = !!item.yours;                    // the shopper's own piece (Complete an Outfit): theirs, not for sale
+  if (mine) {
+    div.dataset.yours = '1';
+    if (!item.own_photo && pendingOwnPhoto) item.own_photo = pendingOwnPhoto;
+    if (item.own_photo) showOwnPhoto(div, item.own_photo);
+  }
   set('.oi-category', item.category);
   set('.oi-name', item.real_name || item.name);   // the real product's own name, once the shop link finds it
-  set('.oi-brand', item.brand);
-  const worn = div.querySelector('.oi-worn');   // one of the muse's own real pieces (muses.apply_real)
-  if (worn) { worn.textContent = item.worn ? '✦ Worn by ' + item.worn : ''; worn.hidden = !item.worn; }
-  set('.oi-price', item.shop_price || plainPrice(item.price));
+  set('.oi-brand', mine && /^your piece$/i.test(item.brand || '') ? '' : item.brand);
+  const worn = div.querySelector('.oi-worn');   // one of the muse's own real pieces (muses.apply_real), or their own
+  if (worn) { worn.textContent = mine ? '✦ Your piece' : (item.worn ? '✦ Worn by ' + item.worn : ''); worn.hidden = !(mine || item.worn); }
+  set('.oi-price', mine ? '' : (item.shop_price || plainPrice(item.price)));
   const priceEl = div.querySelector('.oi-price');
-  if (priceEl && (item.shop_price || item.price) && item.brand !== 'From my closet') {
+  if (priceEl && !mine && (item.shop_price || item.price) && item.brand !== 'From my closet') {
     // a price read off the product page itself, or else Ella's estimate, said plainly
     const tag = document.createElement('span'); tag.className = 'oi-checked';
     tag.textContent = item.shop_price ? (item.shop_price_from ? `· price checked (${item.shop_price_from} on the shop)` : '· price checked') : '· estimate';
@@ -3458,10 +3493,30 @@ function fillResultItem(div, item) {
   div.querySelector('.oi-pinterest').href = `https://pinterest.com/search/pins/?q=${encodeURIComponent(`${item.real_name || item.name || ''} ${item.brand || ''} outfit`)}`;
   set('.oi-pin-label', 'See it styled on Pinterest');
   const shop = div.querySelector('.oi-shop');
+  if (mine && (item.own_photo || !item.shop_url)) {
+    // their own photographed piece needs no shop; a typed one gets a link only when its exact product is found
+    if (item.own_photo || !shop.classList.contains('is-finding')) { shop.hidden = true; shop.classList.remove('is-finding'); }
+    return;
+  }
+  shop.hidden = false;
   if (!shop.classList.contains('is-finding')) {
     shop.href = item.shop_url || buildShopUrl(item.brand || '', item.name || '');
-    shop.textContent = `🛒 Shop on ${item.brand || ''}`;
+    shop.textContent = mine ? `See it on ${item.brand || 'the shop'}` : `🛒 Shop on ${item.brand || ''}`;
   }
+}
+// their own typed piece whose exact product wasn't found: no shop button (it's already theirs)
+function hideOwnShop(item, anchor) {
+  if (!item || !item.yours || item.shop_url || !anchor) return;
+  anchor.classList.remove('is-finding'); anchor.hidden = true;
+}
+function showOwnPhoto(div, src) {
+  const wrap = document.getElementById(div.dataset.imgId) || div.querySelector('.oi-img-wrap');
+  if (!wrap || !/^data:image\//.test(src)) return;
+  const cur = wrap.querySelector('img.oi-img');
+  if (cur && cur.src === src) return;
+  const img = document.createElement('img');
+  img.className = 'oi-img is-own'; img.alt = 'Your piece'; img.src = src;
+  wrap.innerHTML = ''; wrap.style.display = ''; wrap.appendChild(img);
 }
 // While a piece is being written, the blinking cursor sits on the field Ella is writing.
 function markTyping(div, item) {
@@ -3528,6 +3583,7 @@ function showConcept(data) {
 }
 function finishResults(data, anchors) {
   cleanLookText(data);
+  if (pendingOwnPhoto) (data.items || []).forEach(it => { if (it && it.yours && !it.own_photo) it.own_photo = pendingOwnPhoto; });
   if (!data.gender) data.gender = state.gender || '';
   state.currentOutfit = data;
   document.getElementById('result-title').textContent = data.look_name || 'Your Look';
@@ -3661,7 +3717,7 @@ async function requestLook(url, body, onStart) {
         fillResultItem(card, ev.item);
       }
       markTyping(card, done ? null : ev.item);
-      if (done) { live.items[ev.i] = ev.item; card.classList.remove('is-writing'); if (ev.item.brand === 'From my closet' || !ev.item.brand) loadItemImage(card, ev.item); }
+      if (done) { live.items[ev.i] = ev.item; card.classList.remove('is-writing'); if (!ev.item.own_photo && (ev.item.brand === 'From my closet' || !ev.item.brand)) loadItemImage(card, ev.item); }
     }
     else if (ev.t === 'restart' && live) {
       live.items = []; live.anchors = []; live.cards = [];
@@ -3840,7 +3896,7 @@ function showShopMatch(a, item) {
   a.removeAttribute('aria-disabled');
   if (item.shop_url) {
     a.href = item.shop_url;
-    a.textContent = '🛒 Shop on ' + item.brand;
+    a.textContent = item.yours ? 'See it on ' + item.brand : '🛒 Shop on ' + item.brand;   // theirs already: a look, not a sale
     let host = ''; try { host = new URL(item.shop_url).hostname.replace(/^www\./, ''); } catch (e) {}
     if (item.shop_other) say(`≈ Same piece, another colour: this listing is ${item.shop_other.got}, but ${stylistName()} picked ${item.shop_other.want}. Choose that colour on the page if it’s offered${item.shop_sold_out ? ' (sold out right now)' : ''}.`, item.shop_sold_out);
     else if (item.shop_closest) say(`≈ Closest real piece: not sold exactly as described, so this is the nearest real one from ${item.brand}${item.shop_sold_out ? ' (sold out right now)' : ''}.`, item.shop_sold_out);
@@ -3939,6 +3995,11 @@ async function findShopLinks(items, anchors, gender) {
   gender = lookGender(gender);
   const need = [];
   items.forEach((it, i) => {
+    if (it.yours && it.own_photo) {                // their own photographed piece: already theirs, nothing to find
+      const card = anchors[i] && anchors[i].closest('.outfit-item');
+      if (card) fillResultItem(card, it);
+      return;
+    }
     // a piece that found no link before the search got better (SHOP_V) is looked up again; so is one the shops
     // couldn't be searched for last time (shop_unchecked: it never gets a shop_v)
     if ((it.shop_url || it.shop_site || it.shop_google) && it.shop_v === SHOP_V) { showShopMatch(anchors[i], it); cardPhoto(anchors[i], it); }
@@ -3960,7 +4021,7 @@ async function findShopLinks(items, anchors, gender) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currency: state.currency, country: (state.region && state.region.code) || '', gender,
                                items: todo.map(i => ({ brand: items[i].brand, name: items[i].name, category: items[i].category || '',
-                                                       store: items[i].store || '', worn: items[i].worn ? 1 : 0, colours: wantedColours(items[i]),
+                                                       store: items[i].store || '', worn: (items[i].worn || items[i].yours) ? 1 : 0, colours: wantedColours(items[i]),
                                                        url: /^https:\/\//.test(items[i].url || '') ? items[i].url : '' })) }),
         signal: ctrl.signal
       });
@@ -3972,11 +4033,11 @@ async function findShopLinks(items, anchors, gender) {
     todo.forEach((i, k) => {
       const link = data.links[k];
       if (link && link.pending) pending.push(i);
-      else applyShopLink(items[i], anchors[i], link);
+      else { applyShopLink(items[i], anchors[i], link); hideOwnShop(items[i], anchors[i]); }
     });
     todo = pending;
   }
-  todo.forEach(i => applyShopLink(items[i], anchors[i], null));
+  todo.forEach(i => { applyShopLink(items[i], anchors[i], null); hideOwnShop(items[i], anchors[i]); });
   saveStateToStorage();   // saved and recent looks share these item objects
   findDupes(items, anchors, gender);
 }
@@ -3985,7 +4046,7 @@ async function findShopLinks(items, anchors, gender) {
 // or when the shops couldn't be checked (Ella tries again next time).
 const DUPE_SHOPS = { 'zara.com': 'Zara', 'hm.com': 'H&M', 'mango.com': 'Mango', 'asos.com': 'ASOS', 'myntra.com': 'Myntra', 'ajio.com': 'AJIO' };
 function needsDupe(it) {
-  return !!it && !it.shop_unchecked && it.brand !== 'From my closet' && !!(it.name || it.category) && (!it.shop_url || !!it.shop_sold_out);
+  return !!it && !it.yours && !it.shop_unchecked && it.brand !== 'From my closet' && !!(it.name || it.category) && (!it.shop_url || !!it.shop_sold_out);
 }
 function showDupe(anchor, item, finding) {
   const card = anchor && anchor.closest('.outfit-item');
@@ -4020,7 +4081,7 @@ function showDupe(anchor, item, finding) {
 }
 function leaveOut(card) {
   const grid = card && card.parentElement;
-  if (!grid || card.hidden || grid.dataset.showAll) return;
+  if (!grid || card.hidden || grid.dataset.showAll || card.dataset.yours) return;   // never their own piece
   card.hidden = true;
   let note = grid.nextElementSibling;
   if (!note || !note.classList.contains('left-out')) {
@@ -4150,6 +4211,7 @@ function cardPhoto(anchor, item) {
   const card = anchor && anchor.closest('.outfit-item');
   const wrap = card && card.querySelector('.oi-img-wrap');
   if (!wrap) return;
+  if (item.own_photo) { showOwnPhoto(card, item.own_photo); return; }   // their photo of their own piece
   const hide = () => { wrap.style.display = 'none'; };
   const own = item.shop_image && !brokenPhotos.has(item.shop_image) ? item.shop_image : '';
   const found = item.photo_v === PHOTO_V ? item.photo_url : '';
@@ -4753,34 +4815,66 @@ async function submitDupeLook() {
 function openCompleteLook() {
   document.getElementById('complete-overlay').classList.add('active');
 }
+// The shopper's photo of their own piece: shrunk on the phone, sent with this one request for Ella to see, then kept
+// only in their own saved look (never on E&L's server, and never in a shared link).
+let completePhoto = '';
+let pendingOwnPhoto = '';      // the photo for the "Your piece" card of the look being written
+async function pickCompletePhoto(event) {
+  const f = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!f) return;
+  try { completePhoto = await shrinkImage(f, 900, 0.82); }
+  catch (e) { alert("That file doesn't look like a photo. Try a JPG or PNG."); return; }
+  const img = document.getElementById('complete-photo-img');
+  img.src = completePhoto; img.hidden = false;
+  document.getElementById('complete-photo-text').innerHTML = 'Photo added<small>Tap to change it</small>';
+  document.getElementById('complete-photo-remove').hidden = false;
+}
+function clearCompletePhoto() {
+  completePhoto = '';
+  const img = document.getElementById('complete-photo-img');
+  img.removeAttribute('src'); img.hidden = true;
+  document.getElementById('complete-photo-text').innerHTML = '📷 Add a photo of it<small>Best: the piece on its own, in daylight</small>';
+  document.getElementById('complete-photo-remove').hidden = true;
+}
 function closeCompleteLook() {
   document.getElementById('complete-overlay').classList.remove('active');
 }
 async function submitCompleteLook() {
   if (!lookAllowed(() => submitCompleteLook())) return;
   const anchorItem = document.getElementById('complete-input').value.trim();
-  if (!anchorItem) { alert('Describe your anchor piece first!'); return; }
+  if (!anchorItem && !completePhoto) { alert('Add a photo of your piece, or describe it, first!'); return; }
   const occasionHint = document.getElementById('complete-occasion').value.trim();
+  const photo = completePhoto;
   closeCompleteLook();
-  document.getElementById('gen-message').textContent = 'Building around your piece…';
+  document.getElementById('gen-message').textContent = photo ? 'Ella is looking at your piece…' : 'Building around your piece…';
   goTo('screen-generating');
+  pendingOwnPhoto = photo;
   try {
     const data = await requestLook('/api/outfit', {
         mode: 'complete',
         anchor_item: anchorItem,
+        anchor_photo: photo || undefined,
+        anchor_kind: document.getElementById('complete-kind').value || undefined,   // "Necklace": only that from the photo
         occasion: occasionHint || 'versatile everyday',
         celebrity: state.celeb || 'No specific muse',
-        era: state.era || (wantsEthnic(occasionHint) ? 'Contemporary Indian festive' : 'Upper East Side Glam'),
+        // no forced aesthetic: the piece leads unless they picked one
+        era: state.era || (wantsEthnic(occasionHint) ? 'Contemporary Indian festive' : ''),
         gender: state.gender,
         budget: state.budget,
         currency: state.currency,
         style_profile: buildQuizContext() + (wantsEthnic(occasionHint) ? ethnicBrief(state.gender || 'women') : '')
     }, () => { state.occasion = occasionHint || 'Complete the outfit'; });
+    pendingOwnPhoto = '';
+    clearCompletePhoto();
+    document.getElementById('complete-input').value = '';
+    document.getElementById('complete-kind').value = '';
     countLook();
     goTo('screen-results');
     switchTab('outfit');
     spawnSparkles();
   } catch(err) {
+    pendingOwnPhoto = '';      // the photo stays picked, so they can try again
     if (err.aborted) return;   // a newer look replaced this one
     goTo('screen-landing');
     if (!err.limit) alert(err.friendly || 'Ella hit a snag — try again!');
@@ -5904,7 +5998,8 @@ function tryOnReady() {
 function tryOnPieces() {
   return shownPieces(state.currentOutfit.items).map(it => ({
     category: it.category || '', name: it.name || '', real_name: it.real_name || '', brand: it.brand || '', description: it.description || '',
-    shop_image: (it.shop_image && !brokenPhotos.has(it.shop_image)) ? it.shop_image : (it.photo_v === PHOTO_V ? (it.photo_url || '') : '')
+    shop_image: it.own_photo ? it.own_photo
+              : (it.shop_image && !brokenPhotos.has(it.shop_image)) ? it.shop_image : (it.photo_v === PHOTO_V ? (it.photo_url || '') : '')
   }));
 }
 async function tryOnGo() {
@@ -6280,13 +6375,17 @@ function openRate(look, opts) {
   }
   updateRateCard();
 }
+// A look on its way to a shared link or board: without the shopper's own photos (they stay on this phone)
+function noOwnPhotos(x) {
+  return JSON.parse(JSON.stringify(x, (k, v) => (k === 'own_photo' ? undefined : v)));
+}
 function closeRate() { document.getElementById('rate-overlay').classList.remove('active'); }
 async function updateRateCard() {
   if (!rate.look || !rate.look.sig) return;
   const showName = document.getElementById('rate-name').checked;
   lsSet('el_show_name', showName);
   try {
-    const card = await api('/api/cards', { look: rate.look, show_name: showName, challenge: document.getElementById('rate-ch').checked });
+    const card = await api('/api/cards', { look: noOwnPhotos(rate.look), show_name: showName, challenge: document.getElementById('rate-ch').checked });
     const first = !rate.card;
     rate.card = card;
     document.getElementById('rate-link').value = card.url;
@@ -6389,7 +6488,7 @@ async function shareBoard(id) {
   if (!b) return;
   const looks = state.savedLooks.filter(l => b.lookIds.includes(l.id)).map(l => lookCopy(l));
   try {
-    const d = await api('/api/boards', { id: b.shareId || '', name: b.name, looks });
+    const d = await api('/api/boards', { id: b.shareId || '', name: b.name, looks: noOwnPhotos(looks) });
     b.shareId = d.id; saveBoards();
     track('board_share');
     if (navigator.share) {

@@ -206,6 +206,8 @@ def _line(ev):
 def _finished(data, text):
     """The finished look, signed so it can be shared, and counted."""
     look = json.loads(_strip_fences(text))
+    if data.get('mode') == 'complete':
+        _keep_anchor(look, data)
     try:              # pieces still outside the budget after Ella's one restyle: the app tucks them behind "Show it anyway"
         for i, why in tier_misses(look, data):
             look['items'][i]['off_tier'] = why
@@ -230,6 +232,117 @@ def _finished(data, text):
     except Exception as e:
         print('[look] could not sign the look:', e)
     return look
+
+
+_PHOTO_RE = re.compile(r'^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$')
+# "Which piece is it?" in Complete an Outfit: only these (the same list as the app's menu), so nothing else reaches Ella
+ANCHOR_KINDS = {k.lower(): k for k in ["Top", "Shirt", "T-shirt", "Blouse", "Crop top", "Corset", "Bodysuit", "Tank top", "Sweater", "Cardigan", "Hoodie", "Dress", "Jumpsuit", "Co-ord set", "Suit", "Bottom", "Trousers", "Jeans", "Skirt", "Shorts", "Leggings", "Jacket", "Blazer", "Coat", "Waistcoat", "Shrug", "Kurta", "Saree", "Lehenga", "Dupatta", "Sherwani", "Stockings", "Tights", "Socks", "Heels", "Flats", "Sandals", "Sneakers", "Boots", "Loafers", "Mules", "Bag", "Handbag", "Clutch", "Tote", "Backpack", "Necklace", "Earrings", "Bracelet", "Bangles", "Ring", "Toe ring", "Anklet", "Nose ring", "Brooch", "Watch", "Belt", "Scarf", "Hat", "Sunglasses", "Hair accessory", "Tie", "Gloves"]}
+
+
+def anchor_photo(value):
+    """The shopper's photo of their own piece (a data URL shrunk on the phone), as an image for Ella; None without one.
+    ValueError if it isn't a small JPEG, PNG or WebP. Never stored: it goes to the AI with this one request."""
+    if not value:
+        return None
+    m = _PHOTO_RE.match(str(value))
+    if not m or len(value) > 2_500_000:
+        raise ValueError('photo')
+    try:
+        base64.b64decode(m.group(2), validate=True)
+    except Exception:
+        raise ValueError('photo')
+    return {'type': 'base64', 'media_type': 'image/' + m.group(1), 'data': m.group(2)}
+
+
+def complete_look(data, *, name, persona, who_label, occasion, era, celebrity, location, tier_rule, wear_line, currency,
+                  price_guide, region_note, extra_context, shop_country, gender):
+    """Complete an Outfit: the shopper's own piece (words, a photo, or both) is the first piece of the look, and Ella
+    builds the rest around what it really looks like."""
+    anchor = ' '.join(str(data.get('anchor_item') or '').split())[:200]
+    try:
+        photo = anchor_photo(data.pop('anchor_photo', None))      # popped: the photo never travels further than Ella
+    except ValueError:
+        return jsonify({'error': "That photo didn't come through. Try a JPG or PNG, or describe the piece."}), 400
+    if not anchor and not photo:
+        return jsonify({'error': 'Tell Ella about your piece, or add a photo of it.'}), 400
+    kind = ANCHOR_KINDS.get(' '.join(str(data.get('anchor_kind') or '').split()).lower(), '')
+    data['_anchor'], data['_anchor_kind'] = anchor, kind
+    rng = ('women’s pieces for her and men’s pieces for him' if gender == 'couple'
+           else 'the men’s range' if gender == 'men' else 'the women’s range')
+    seen = ("Image 1 is the shopper's own photo of the piece. Read its real colour, fabric, print, embellishment, neckline, "
+            "length and fit from the photo; the photo wins over any words. If the photo shows a whole outfit or a person, "
+            "the anchor is the piece their words name, or else the most prominent piece."
+            if photo else "You only have their words for it, so take them literally and don't invent details they didn't give.")
+    if kind:
+        seen += (f" They told you which piece it is: their {kind.lower()}."
+                 + (f" In the photo, take only the {kind.lower()} and ignore everything else in it." if photo else ''))
+    aesthetic = era if data.get('era') else 'not chosen: let the piece lead and pick the aesthetic that suits it best'
+    prompt = f"""You are {name}, a Pinterest-level personal stylist and personal shopper: {persona}.
+
+THE SHOPPER'S OWN PIECE (the anchor)
+{seen}
+Their words: "{anchor or 'none, go by the photo'}"
+Which piece: {kind or 'not given, work it out'}
+
+Build ONE complete, cohesive outfit for {who_label} around this exact piece.
+Occasion: {occasion or 'versatile everyday wear'}
+Aesthetic: {aesthetic}
+Style muse: {celebrity}
+Where: {location}
+Budget tier (strict, for every piece except theirs): {tier_rule}
+Western or Indian wear: {wear_line}
+Currency: {currency} (about {price_guide} a piece){region_note}{extra_context}
+
+RULES
+1. items[0] is the shopper's own piece. Give it "yours": true, a "category"{f' ("{kind}")' if kind else ''}, and a "name" of 4 to 8 words that says exactly what it is (colour, fabric or detail, then the item, like "taupe beaded lace halter top"). "brand" is the brand only if their words or a visible label name one, otherwise "Your piece". "price" and "store" are "". Its "description" says, in your voice, why it leads the look.
+2. Then 4 to 6 supporting pieces from real brands sold in {shop_country}, every one in the budget tier, named as real products. Never a second piece of the same kind as theirs (no other top if theirs is a top).
+3. Build the colours around the anchor's real colours{' in the photo' if photo else ''}: echo, complement or ground them. Never a palette that ignores it.
+4. Match its formality and mood: a beaded party top goes out at night, a linen shirt goes to brunch.
+5. Every piece comes from the right range: {rng}.
+6. The shopper only ever reads a stylist: never mention a search engine, checking, listings or estimates. Prices are the currency symbol and a number, nothing else.
+
+Return ONLY valid JSON:
+{{
+  "look_name": "a name for this look",
+  "ella_note": "2 sentences in your voice: name their piece and how you built the look around it",
+  "outfit_direction": "one or two sentences on the idea of the look",
+  "colour_palette": "the palette, starting from the anchor's own colours",
+  "silhouette": "the shape of the outfit and how the anchor sits in it",
+  "items": [
+    {{"yours": true, "category": "its category", "name": "what it is, 4-8 words", "brand": "Your piece", "store": "", "price": "", "description": "why it leads the look"}},
+    {{"category": "category", "name": "exact product name", "brand": "exact brand", "store": "a bare domain like zara.com", "price": "price with the currency symbol", "description": "one sentence in your voice on how it works with their piece"}}
+  ],
+  "styling_notes": {{"accessories": "...", "hair": "...", "makeup": "...", "fragrance": "..."}}
+}}"""
+    try:
+        return look_response(data, prompt, 2600, image_url=photo)
+    except json.JSONDecodeError as e:
+        return jsonify({"error": f"Parse error: {str(e)}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+def _keep_anchor(look, data):
+    """Complete an Outfit: exactly one "yours" piece, first in the look, with no price or shop of its own. If Ella left
+    it out, it goes back in from the shopper's words."""
+    items = look.get('items') if isinstance(look, dict) else None
+    if not isinstance(items, list):
+        return
+    mine = [i for i, it in enumerate(items) if isinstance(it, dict) and it.get('yours')]
+    if mine:
+        it = items.pop(mine[0])
+        for k in mine[1:]:
+            if k - 1 < len(items) and isinstance(items[k - 1], dict):
+                items[k - 1].pop('yours', None)
+    else:
+        words = str(data.get('_anchor') or '')
+        kind = str(data.get('_anchor_kind') or '')
+        it = {'category': kind or 'Your piece', 'name': words[:80] or (f'Your {kind.lower()}' if kind else 'Your piece'), 'description': ''}
+    if data.get('_anchor_kind'):
+        it['category'] = data['_anchor_kind']        # they said which piece it is
+    it.update(yours=True, price='', store='')
+    it['brand'] = ' '.join(str(it.get('brand') or '').split())[:60] or 'Your piece'
+    items.insert(0, it)
 
 
 def look_response(data, prompt, max_tokens, image_url=None):
@@ -467,53 +580,6 @@ Include 5-7 items. Be specific — real product names."""
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
-    if mode == 'complete':
-        anchor_item = data.get('anchor_item', '')
-        complete_prompt = f"""You are Ella, a Gossip Girl-coded AI fashion stylist.
-
-The user has this item and wants a complete outfit built around it: "{anchor_item}"
-
-Occasion: {occasion or 'versatile everyday wear'}
-Style muse: {celebrity}
-Era: {era}
-Budget: {budget} ({brands})
-Currency: {currency} (price range per piece: {price_guide}){region_note}
-Styling for: {gender}
-{style_instruction}{body_instruction}
-
-Build a complete outfit that makes this anchor piece shine. Do NOT include the anchor item itself in the items array — only the supporting pieces. Pick colors, textures, and silhouettes that elevate the anchor.
-
-Return ONLY valid JSON:
-{{
-  "look_name": "a name for this complete look",
-  "ella_note": "Ella's 2-sentence note — reference the anchor item specifically and how you styled around it. Gossip Girl energy.",
-  "items": [
-    {{
-      "category": "category name",
-      "name": "specific product name",
-      "brand": "exact brand name",
-      "store": "website to buy it from in the shopper's country, as a bare domain like zara.com",
-      "price": "price with currency symbol",
-      "description": "one sentence on how this piece complements the anchor item"
-    }}
-  ],
-  "styling_notes": {{
-    "accessories": "accessory suggestions",
-    "hair": "hair direction",
-    "makeup": "makeup direction",
-    "fragrance": "a fragrance that completes the look"
-  }}
-}}
-
-Include 4-6 supporting items."""
-
-        try:
-            return look_response(data, complete_prompt, 2000)
-        except json.JSONDecodeError as e:
-            return jsonify({"error": f"Parse error: {str(e)}"}), 500
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
-
     # Gender-specific prompt instructions
     if gender == 'couple':
         gender_instruction = """You are styling a COUPLE — provide TWO coordinated looks: one for her, one for him. They should complement each other (matching accent colors, complementary formality, cohesive vibe) without being matchy-matchy.
@@ -585,6 +651,12 @@ styling_notes should cover: grooming (hair + beard direction), watch/accessory c
     extra_context = ('\n\n' + rule if rule else '') + (gender_instruction if gender != 'women' else '') + \
         style_instruction + body_instruction + closet_instruction + no_repeat_instruction + photo_tip_instruction + plan_instruction
     per_person = ' per person (Her — and Him — pieces for the couple)' if gender == 'couple' else ''
+
+    if mode == 'complete':
+        return complete_look(data, name=name, persona=persona, who_label=who_label, occasion=occasion, era=era,
+                             celebrity=celebrity, location=location, tier_rule=tier_rule, wear_line=wear_line,
+                             currency=currency, price_guide=price_guide, region_note=region_note,
+                             extra_context=extra_context, shop_country=shop_country, gender=gender)
 
     prompt = f"""# {name.upper()} — THE PINTEREST-LEVEL PERSONAL STYLIST & PERSONAL SHOPPER
 
@@ -1765,6 +1837,7 @@ from shop import shop
 # Every request that has Ella write looks counts toward the free looks: a look, a restyle, and Plan My Day (its
 # three looks for one day count as one)
 init_pro(app, ['get_outfit', 'restyle', 'plan_day'])
+app.config['MAX_FORM_MEMORY_SIZE'] = 3 * 1024 * 1024   # try-on's look can carry the shopper's photo of their own piece
 app.register_blueprint(legal)
 app.register_blueprint(shop)   # /api/shop-links: real product pages for the Shop buttons
 app.register_blueprint(alerts_bp)   # /api/owner/*: API status, balances, test alert (owner only)

@@ -71,7 +71,8 @@ def piece(category, name, brand=''):
 
 
 def pieces_of(items):
-    return [piece(i.get('category', ''), i.get('name', ''), i.get('brand', '')) for i in items or [] if i.get('name')]
+    # the shopper's own piece (Complete an Outfit) isn't Ella's pick: styling it again is never a repeat
+    return [piece(i.get('category', ''), i.get('name', ''), i.get('brand', '')) for i in items or [] if i.get('name') and not i.get('yours')]
 
 
 def _same(a, b):
@@ -696,7 +697,7 @@ def off_brief(text, data, kind='look'):
     looks = (parsed.get('looks') if kind == 'day' else [parsed]) if isinstance(parsed, dict) else []
     for look in [l for l in looks or [] if isinstance(l, dict)]:
         for it in look.get('items') or []:
-            if isinstance(it, dict) and INDIAN_GARMENT.search(f"{it.get('category') or ''} {it.get('name') or ''}"):
+            if isinstance(it, dict) and not it.get('yours') and INDIAN_GARMENT.search(f"{it.get('category') or ''} {it.get('name') or ''}"):
                 out['indian'].append(f"{str(it.get('name') or it.get('category') or '').strip()[:60]}")
     out['indian'] = out['indian'][:6]
     return out
@@ -732,8 +733,8 @@ def tier_misses(look, data):
         if not isinstance(it, dict):
             continue
         brand = str(it.get('brand') or '').strip()
-        if not brand or brand.lower().startswith('from my closet'):
-            continue
+        if not brand or brand.lower().startswith('from my closet') or it.get('yours'):
+            continue                             # their own piece is never off their budget
         what = f"{brand} {str(it.get('category') or 'piece').strip().lower()}"
         t = tier_of(brand)
         if t and t not in ALLOWED_TIERS[budget]:
