@@ -1415,6 +1415,24 @@ body::after {
 .corner-pill .tt-dot { top: -2px; right: -1px; width: 7px; height: 7px; }
 #screen-landing .is-carried { visibility: hidden; }
 #screen-who .section-head { text-align: center; margin-bottom: 18px; }
+/* "Style it from…": Ella's closet or My closet */
+.source-sheet { max-width: 420px; }
+.source-for { font: 600 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gold-ink); margin: -6px 0 14px; }
+.source-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px;
+  align-items: center; width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
+  background: var(--card, var(--bg)); border: 1px solid var(--border); border-radius: var(--r-lg); color: var(--fg);
+  font-family: var(--sans); text-shadow: none; transition: border-color .18s, transform .18s;
+}
+.source-card:hover { border-color: var(--ink); transform: translateY(-1px); }
+.source-card .sc-ico { grid-row: 1 / 3; font-size: 22px; width: 30px; text-align: center; }
+.source-card .sc-name { font: 500 13px var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.source-card .sc-sub { font: italic 400 14px var(--serif); color: var(--gold-ink); }
+.source-card.is-short .sc-sub { color: var(--fg2); }
+.pd-own { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+#mc-count { padding: 3px 12px; border-radius: 999px; background: rgba(251,246,236,0.85); color: var(--fg2); text-shadow: none; }
+[data-theme="dark"] #mc-count { background: var(--surface); }
+.mc-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; width: 100%; margin-bottom: 14px; }
 #screen-who .landing-who { margin-bottom: 14px; }
 .who-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; margin: 18px auto 0; }
 .who-actions > button { justify-content: center; text-align: center; }
@@ -2057,14 +2075,14 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
     </div>
 
     <div class="feat-grid" id="feat-grid">
-      <button class="feat-tile is-star" type="button" id="start-btn" data-go="style" onclick="carryInto(this, startStyling)"><span class="tt-ico" aria-hidden="true">✦</span><span class="tt-name" id="start-name">Let Ella style me</span><span class="tt-sub">A full look, head to toe</span></button>
-      <button class="feat-tile" type="button" data-go="wedding" onclick="carryInto(this, () => whoFirst(openWedding))"><span class="tt-ico" aria-hidden="true">💍</span><span class="tt-name">Weddings</span><span class="tt-sub" id="tt-wed">Every function</span></button>
-      <button class="feat-tile" type="button" data-go="shop" onclick="carryInto(this, () => whoFirst(() => openOwnLook('find')))"><span class="tt-ico" aria-hidden="true">🔎</span><span class="tt-name">Shop any outfit</span><span class="tt-sub">Insta link or photo</span></button>
-      <button class="feat-tile" type="button" data-go="closet" onclick="carryInto(this, openClosetShortcut)"><span class="tt-ico" aria-hidden="true">🧺</span><span class="tt-name">My Closet</span><span class="tt-sub">Style what you own</span></button>
-      <button class="feat-tile" type="button" data-go="plan" onclick="carryInto(this, () => whoFirst(openPlanDay))"><span class="tt-ico" aria-hidden="true">📅</span><span class="tt-name">Plan My Day</span><span class="tt-sub">Every stop, sorted</span></button>
-      <button class="feat-tile" type="button" data-go="dupe" onclick="carryInto(this, () => whoFirst(openDupeLook))"><span class="tt-ico" aria-hidden="true">🪞</span><span class="tt-name">Dupe a Look</span><span class="tt-sub">The look for less</span></button>
-      <button class="feat-tile" type="button" data-go="complete" onclick="carryInto(this, () => whoFirst(openCompleteLook))"><span class="tt-ico" aria-hidden="true">✨</span><span class="tt-name">Complete an Outfit</span><span class="tt-sub">From one piece</span></button>
-      <button class="feat-tile" type="button" data-go="daily" onclick="carryInto(this, () => whoFirst(openDaily))"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-name">Today's fit</span><span class="tt-sub" id="tt-daily">From your own closet</span></button>
+      <button class="feat-tile is-star" type="button" id="start-btn" data-go="style" onclick="featureTap(this, 'style')"><span class="tt-ico" aria-hidden="true">✦</span><span class="tt-name" id="start-name">Let Ella style me</span><span class="tt-sub">A full look, head to toe</span></button>
+      <button class="feat-tile" type="button" data-go="wedding" onclick="featureTap(this, 'wedding')"><span class="tt-ico" aria-hidden="true">💍</span><span class="tt-name">Weddings</span><span class="tt-sub" id="tt-wed">Every function</span></button>
+      <button class="feat-tile" type="button" data-go="shop" onclick="featureTap(this, 'shop')"><span class="tt-ico" aria-hidden="true">🔎</span><span class="tt-name">Shop any outfit</span><span class="tt-sub">Insta link or photo</span></button>
+      <button class="feat-tile" type="button" data-go="closet" onclick="carryInto(this, openMyCloset)"><span class="tt-ico" aria-hidden="true">🧺</span><span class="tt-name">My Closet</span><span class="tt-sub">Looks made from your own clothes</span></button>
+      <button class="feat-tile" type="button" data-go="plan" onclick="featureTap(this, 'plan')"><span class="tt-ico" aria-hidden="true">📅</span><span class="tt-name">Plan My Day</span><span class="tt-sub">Every stop, sorted</span></button>
+      <button class="feat-tile" type="button" data-go="dupe" onclick="featureTap(this, 'dupe')"><span class="tt-ico" aria-hidden="true">🪞</span><span class="tt-name">Dupe a Look</span><span class="tt-sub">The look for less</span></button>
+      <button class="feat-tile" type="button" data-go="complete" onclick="featureTap(this, 'complete')"><span class="tt-ico" aria-hidden="true">✨</span><span class="tt-name">Complete an Outfit</span><span class="tt-sub">From one piece</span></button>
+      <button class="feat-tile" type="button" data-go="daily" onclick="featureTap(this, 'daily')"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-name">Today's fit</span><span class="tt-sub" id="tt-daily">From your own closet</span></button>
     </div>
     <div class="install-banner" id="install-banner" hidden></div>
     <button class="get-app" id="get-app" type="button" onclick="installApp()" hidden>📲 Get the E&amp;L app</button>
@@ -2563,11 +2581,24 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 <!-- ═══════════════════════════════════════════════════════════════
      MY CLOSET
 ═══════════════════════════════════════════════════════════════ -->
+<div id="screen-mycloset" class="screen" style="max-width:720px;width:100%;margin-inline:auto;">
+  <button class="nav-back" onclick="goToLanding()">← Home</button>
+  <div class="section-head">
+    <h2 class="section-title">My <em>closet</em></h2>
+    <p class="section-desc">Every look Ella made from clothes you already own.</p>
+  </div>
+  <div class="mc-bar">
+    <span class="tiny" id="mc-count"></span>
+    <button class="btn-secondary btn-small" type="button" onclick="openCloset('screen-mycloset')">+ Add or edit my clothes</button>
+  </div>
+  <div id="mycloset-grid" class="gallery-grid"></div>
+</div>
+
 <div id="screen-closet" class="screen wide">
   <button class="nav-back" id="closet-back" onclick="closetBack()">← Back</button>
   <div class="section-head">
     <h2 class="section-title">My <em>closet</em></h2>
-    <p class="section-desc">Add what you own, so Ella can style today's fit from it. It stays on this phone.</p>
+    <p class="section-desc">Add what you own, so Ella can style you from it. It stays on this phone.</p>
   </div>
   <div class="panel">
     <div class="quiz-label">Type it in</div>
@@ -2952,6 +2983,22 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 <!-- ═══════════════════════════════════════════════════════════════
      DUPE A LOOK OVERLAY
 ═══════════════════════════════════════════════════════════════ -->
+<div class="overlay" id="source-overlay" role="dialog" aria-modal="true" aria-labelledby="source-title">
+  <div class="share-card source-sheet">
+    <div class="sc-header">
+      <div class="sc-title" id="source-title">Style it from…</div>
+      <button class="sc-close" type="button" onclick="closeSource()" aria-label="Close">✕</button>
+    </div>
+    <div class="source-for" id="source-for"></div>
+    <button class="source-card" id="source-ella" type="button" onclick="pickSource('ella')">
+      <span class="sc-ico" aria-hidden="true">✦</span><span class="sc-name" id="source-ella-name">Ella’s closet</span><span class="sc-sub">New pieces she finds for you, ready to buy</span>
+    </button>
+    <button class="source-card" id="source-mine" type="button" onclick="pickSource('mine')">
+      <span class="sc-ico" aria-hidden="true">🧺</span><span class="sc-name">My closet</span><span class="sc-sub" id="source-mine-sub">Only clothes you already own</span>
+    </button>
+  </div>
+</div>
+
 <div class="overlay" id="dupe-overlay">
   <div class="share-card">
     <div class="sc-header">
@@ -3218,6 +3265,7 @@ function loadState() {
       state.quiz = s.quiz || state.quiz;
       state.savedLooks = s.savedLooks || [];
       state.closetItems = s.closetItems || [];
+  state.source = lsGet('el_source', 'ella') === 'mine' ? 'mine' : 'ella';
       state.recentLooks = s.recentLooks || [];
       state.postedLooks = new Set(s.postedLooks || []);
       restoreQuizUI();
@@ -3286,6 +3334,79 @@ let whoNext = null;
 function openWho(next) { whoNext = next || null; goTo('screen-who'); }
 function startStyling() { openWho(goToQuiz); }
 function whoFirst(fn) { if (lsGet('el_who_done', false)) return fn(); openWho(fn); }
+
+// "Ella's closet or My closet?": asked after tapping any styling feature on the front page. Ella's closet means
+// new pieces to buy (as before); My closet means only what they own (the server gets their closet's names, never
+// its photos). The answer is kept in state.source, and selectMode keeps the style flow's own mode in step.
+const FEATURES = {
+  style: ['Let Ella style me', () => startStyling()],
+  wedding: ['Weddings', () => whoFirst(openWedding)],
+  shop: ['Shop any outfit', () => whoFirst(() => openOwnLook('find'))],
+  plan: ['Plan My Day', () => whoFirst(openPlanDay)],
+  dupe: ['Dupe a Look', () => whoFirst(openDupeLook)],
+  complete: ['Complete an Outfit', () => whoFirst(openCompleteLook)],
+  daily: ['Today’s fit', () => whoFirst(openDaily)],
+};
+let sourceNext = null;
+function featureTap(el, key) {
+  const f = FEATURES[key];
+  if (!f) return;
+  askSource(f[0], () => carryInto(el, () => {
+    f[1]();
+    if (state.source === 'mine') toast('🧺 From your closet: only what you already own.', 2600);
+  }));
+}
+function askSource(label, next) {
+  sourceNext = next;
+  document.getElementById('source-for').textContent = label;
+  document.getElementById('source-ella-name').textContent = `${activeStylist === 'leon' ? 'Léon' : 'Ella'}’s closet`;
+  const n = namedCloset().length;
+  document.getElementById('source-mine-sub').textContent = n >= 3 ? `Only clothes you already own · ${n} pieces`
+    : `Add ${n ? 3 - n + ' more' : 'a few things you own'} first: Ella needs at least 3`;
+  document.getElementById('source-mine').classList.toggle('is-short', n < 3);
+  document.getElementById('source-overlay').classList.add('active');
+  setTimeout(() => document.getElementById('source-ella').focus(), 50);
+}
+function closeSource() { sourceNext = null; document.getElementById('source-overlay').classList.remove('active'); }
+function pickSource(src) {
+  const next = sourceNext;
+  closeSource();
+  if (src === 'mine' && namedCloset().length < 3) {
+    toast('Add at least 3 things you own, then pick My closet again.', 3500);
+    openCloset('screen-landing');
+    return;
+  }
+  setSource(src);
+  state.sourcePicked = true;
+  track('source_' + src);
+  if (next) next();
+}
+function setSource(src) {
+  state.source = src === 'mine' ? 'mine' : 'ella';
+  lsSet('el_source', state.source);
+  state.mode = state.source === 'mine' ? 'closet' : 'discover';
+  ['discover', 'closet'].forEach(m => { const c = document.getElementById('mode-' + m); if (c) c.classList.toggle('selected', state.mode === m); });
+}
+// what a look request adds when they chose My closet: their pieces by id and name (photos stay on the phone)
+function closetPayload() {
+  return state.source === 'mine'
+    ? { source: 'closet', closet: namedCloset().map(i => ({ id: i.id, name: i.name, category: i.category || '' })) }
+    : {};
+}
+function closetPhoto(id) {
+  if (!id) return '';
+  const c = (state.closetItems || []).find(x => x.id === id);
+  return c && /^data:image\//.test(c.data || '') ? c.data : '';
+}
+function ownPhotoOf(item) { return (item && (item.own_photo || closetPhoto(item.closet_id))) || ''; }
+
+// The My Closet page: only the looks Ella made from their own clothes, and the way to add or edit those clothes.
+function openMyCloset() {
+  const n = namedCloset().length;
+  document.getElementById('mc-count').textContent = n ? `${n} piece${n === 1 ? '' : 's'} in your closet` : 'Your closet is empty';
+  renderGalleryInto(document.getElementById('mycloset-grid'));
+  goTo('screen-mycloset');
+}
 function whoContinue() {
   lsSet('el_who_done', true);
   const next = whoNext || goToQuiz;
@@ -3326,7 +3447,9 @@ function goToMode() {
   } else {
     state.era = sel.dataset.val;
   }
-  selectMode('discover');
+  selectMode(state.sourcePicked && state.source === 'mine' ? 'closet' : 'discover');
+  const cards = document.querySelector('#screen-mode .mode-cards');
+  if (cards) cards.hidden = !!state.sourcePicked;
   selectBudget('everyday');
   selectCurrency('INR');
   goTo('screen-mode');
@@ -3432,6 +3555,7 @@ function selectEra(el) {
 // ── Mode / Budget / Currency ──
 function selectMode(mode) {
   state.mode = mode;
+  state.source = mode === 'closet' ? 'mine' : 'ella';
   document.getElementById('mode-discover').classList.toggle('selected', mode === 'discover');
   document.getElementById('mode-closet').classList.toggle('selected', mode === 'closet');
 }
@@ -3530,6 +3654,7 @@ async function generateOutfit() {
         gender: state.gender || 'women',
         style_profile: quizContext + (wantsEthnic(state.occasion, state.dresscode) ? ethnicBrief(state.gender || 'women') : ''),
         closet_context: closetContext,
+        ...(selectedMode === 'closet' ? { source: 'closet', closet: namedCloset().map(i => ({ id: i.id, name: i.name, category: i.category || '' })) } : {}),
         recent_look_names: recentNames,
         body_profile: state.quiz.styleSize || ''
     });
@@ -3600,7 +3725,7 @@ function addResultItem(item, anchors, draft, grid) {
   anchors.push(div.querySelector('.oi-shop'));
   // The photo is of the product the button opens, so it waits for the shop lookup (cardPhoto); a closet piece
   // has nothing to look up.
-  if (!draft && !item.own_photo && (item.brand === 'From my closet' || !item.brand)) loadItemImage(div, item);
+  if (!draft && !ownPhotoOf(item) && (item.brand === 'From my closet' || !item.brand || (item.yours && item.closet_id))) loadItemImage(div, item);
   return div;
 }
 // Text goes in as text (never as HTML), so a piece can be filled in while Ella is still writing it.
@@ -3609,14 +3734,14 @@ function fillResultItem(div, item) {
   const mine = !!item.yours;                    // the shopper's own piece (Complete an Outfit): theirs, not for sale
   if (mine) {
     div.dataset.yours = '1';
-    if (!item.own_photo && pendingOwnPhoto) item.own_photo = pendingOwnPhoto;
-    if (item.own_photo) showOwnPhoto(div, item.own_photo);
+    if (!item.own_photo && !item.closet_id && pendingOwnPhoto) item.own_photo = pendingOwnPhoto;   // the photographed piece only
+    if (ownPhotoOf(item)) showOwnPhoto(div, ownPhotoOf(item));
   }
   set('.oi-category', item.category);
   set('.oi-name', item.real_name || item.name);   // the real product's own name, once the shop link finds it
-  set('.oi-brand', mine && /^your piece$/i.test(item.brand || '') ? '' : item.brand);
+  set('.oi-brand', mine && /^your (piece|closet)$/i.test(item.brand || '') ? '' : item.brand);
   const worn = div.querySelector('.oi-worn');   // one of the muse's own real pieces (muses.apply_real), or their own
-  if (worn) { worn.textContent = mine ? '✦ Your piece' : (item.worn ? '✦ Worn by ' + item.worn : ''); worn.hidden = !(mine || item.worn); }
+  if (worn) { worn.textContent = mine ? (item.closet_id ? '✦ From your closet' : '✦ Your piece') : (item.worn ? '✦ Worn by ' + item.worn : ''); worn.hidden = !(mine || item.worn); }
   set('.oi-price', mine ? '' : (item.shop_price || plainPrice(item.price)));
   const priceEl = div.querySelector('.oi-price');
   if (priceEl && !mine && (item.shop_price || item.price) && item.brand !== 'From my closet') {
@@ -3629,9 +3754,9 @@ function fillResultItem(div, item) {
   div.querySelector('.oi-pinterest').href = `https://pinterest.com/search/pins/?q=${encodeURIComponent(`${item.real_name || item.name || ''} ${item.brand || ''} outfit`)}`;
   set('.oi-pin-label', 'See it styled on Pinterest');
   const shop = div.querySelector('.oi-shop');
-  if (mine && (item.own_photo || !item.shop_url)) {
+  if (mine && (ownPhotoOf(item) || item.closet_id || !item.shop_url)) {
     // their own photographed piece needs no shop; a typed one gets a link only when its exact product is found
-    if (item.own_photo || !shop.classList.contains('is-finding')) { shop.hidden = true; shop.classList.remove('is-finding'); }
+    if (ownPhotoOf(item) || item.closet_id || !shop.classList.contains('is-finding')) { shop.hidden = true; shop.classList.remove('is-finding'); }
     return;
   }
   shop.hidden = false;
@@ -3719,7 +3844,7 @@ function showConcept(data) {
 }
 function finishResults(data, anchors) {
   cleanLookText(data);
-  if (pendingOwnPhoto) (data.items || []).forEach(it => { if (it && it.yours && !it.own_photo) it.own_photo = pendingOwnPhoto; });
+  if (pendingOwnPhoto) (data.items || []).forEach(it => { if (it && it.yours && !it.own_photo && !it.closet_id) it.own_photo = pendingOwnPhoto; });
   if (!data.gender) data.gender = state.gender || '';
   state.currentOutfit = data;
   document.getElementById('result-title').textContent = data.look_name || 'Your Look';
@@ -4131,7 +4256,7 @@ async function findShopLinks(items, anchors, gender) {
   gender = lookGender(gender);
   const need = [];
   items.forEach((it, i) => {
-    if (it.yours && it.own_photo) {                // their own photographed piece: already theirs, nothing to find
+    if (it.yours && (it.own_photo || it.closet_id)) {   // their own piece (photographed, or from their closet): nothing to find
       const card = anchors[i] && anchors[i].closest('.outfit-item');
       if (card) fillResultItem(card, it);
       return;
@@ -4347,7 +4472,7 @@ function cardPhoto(anchor, item) {
   const card = anchor && anchor.closest('.outfit-item');
   const wrap = card && card.querySelector('.oi-img-wrap');
   if (!wrap) return;
-  if (item.own_photo) { showOwnPhoto(card, item.own_photo); return; }   // their photo of their own piece
+  if (ownPhotoOf(item)) { showOwnPhoto(card, ownPhotoOf(item)); return; }   // their photo of their own piece
   const hide = () => { wrap.style.display = 'none'; };
   const own = item.shop_image && !brokenPhotos.has(item.shop_image) ? item.shop_image : '';
   const found = item.photo_v === PHOTO_V ? item.photo_url : '';
@@ -4978,7 +5103,8 @@ async function submitPlanDay() {
         budget: state.budget,
         currency: state.currency,
         style_profile: buildQuizContext(),
-        celebrity: state.celeb || 'No specific muse'
+        celebrity: state.celeb || 'No specific muse',
+        ...closetPayload()
       }))
     });
     if (res.status === 409) { const e = new Error('days'); e.friendly = (await res.json().catch(() => ({}))).error; throw e; }
@@ -5048,15 +5174,16 @@ function pdLookHtml(look, i, ev, idx) {
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${(look.items || []).map(item => `
           <div class="pd-item">
-            <div style="min-width:0">
+            ${item.yours && closetPhoto(item.closet_id) ? `<img class="pd-own" src="${closetPhoto(item.closet_id)}" alt="">` : ''}
+            <div style="min-width:0;flex:1">
               <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--fg3)">${esc(item.category)}</div>
               <div style="font-family:var(--serif);font-size:16px">${esc(item.name)}</div>
-              <div style="font-size:12px;color:var(--fg2)">${esc(item.brand)}</div>
+              <div style="font-size:12px;color:var(--fg2)">${item.yours ? '✦ From your closet' : esc(item.brand)}</div>
             </div>
-            <div style="flex-shrink:0;text-align:right">
+            ${item.yours ? '' : `<div style="flex-shrink:0;text-align:right">
               <div style="font-size:13px;font-weight:500;color:var(--accent)">${esc(plainPrice(item.price))}</div>
               <a href="${esc(buildShopUrl(item.brand || '', item.name || ''))}" target="_blank" rel="noopener">Find it ↗</a>
-            </div>
+            </div>`}
           </div>
         `).join('')}
       </div>
@@ -5091,9 +5218,9 @@ function renderPlanDay(data) {
   const head = `<div style="display:flex;justify-content:center;margin:-8px 0 12px"><span class="pd-when-line">${esc(span)}${data._city ? ' · ' + esc(data._city) : ''}</span></div>`
     + (pdEvents.length > 1 ? `<div class="pd-cal" style="justify-content:center;margin:0 0 20px"><a href="#" data-ics="all">📅 Add ${days.length > 1 ? `all ${days.length} days` : 'the whole day'} to my calendar</a></div>` : '');
   const pack = (data.capsule || []).length ? `<div class="pd-pack"><div class="pd-time">🧳 Your capsule${data.palette ? ' · ' + esc(data.palette) : ''}</div>
-      <p style="font-size:13px;color:var(--fg2);margin:4px 0 8px">These pieces carry every day: own or pack these first.</p>
-      <ul style="list-style:none;margin:0;padding:0">${data.capsule.map(c => `<li><span><b style="font-weight:500">${esc(c.name)}</b> · ${esc(c.brand)}</span>
-      <a href="${esc(buildShopUrl(c.brand || '', c.name || ''))}" target="_blank" rel="noopener" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);text-decoration:none;white-space:nowrap">Find it ↗</a></li>`).join('')}</ul></div>` : '';
+      <p style="font-size:13px;color:var(--fg2);margin:4px 0 8px">${data.from_closet ? 'From your own closet: pack these and every day is covered.' : 'These pieces carry every day: own or pack these first.'}</p>
+      <ul style="list-style:none;margin:0;padding:0">${data.capsule.map(c => `<li><span><b style="font-weight:500">${esc(c.name)}</b> · ${c.yours ? 'from your closet' : esc(c.brand)}</span>
+      ${c.yours ? '' : `<a href="${esc(buildShopUrl(c.brand || '', c.name || ''))}" target="_blank" rel="noopener" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);text-decoration:none;white-space:nowrap">Find it ↗</a>`}</li>`).join('')}</ul></div>` : '';
   container.innerHTML = head + pack + sections;
   container.onclick = e => {
     const a = e.target.closest('[data-ics]');
@@ -5161,7 +5288,7 @@ async function submitDupeLook() {
   document.getElementById('gen-message').textContent = 'Finding affordable dupes…';
   try {
     const data = await requestLook('/api/outfit', {
-        mode: 'dupe',
+        mode: 'dupe', ...closetPayload(),
         inspo_look: inspoLook.slice(0, 1500),
         photo_pieces: photoPieces,
         gender: state.gender,
@@ -5222,7 +5349,7 @@ async function submitCompleteLook() {
   pendingOwnPhoto = photo;
   try {
     const data = await requestLook('/api/outfit', {
-        mode: 'complete',
+        mode: 'complete', ...closetPayload(),
         anchor_item: anchorItem,
         anchor_photo: photo || undefined,
         anchor_kind: document.getElementById('complete-kind').value || undefined,   // "Necklace": only that from the photo
@@ -5607,6 +5734,7 @@ async function generateOutfitFromState() {
         gender: state.gender || 'women',
         style_profile: quizContext + (wantsEthnic(state.occasion, state.dresscode) ? ethnicBrief(state.gender || 'women') : ''),
         closet_context: closetContext,
+        ...(selectedMode === 'closet' ? { source: 'closet', closet: namedCloset().map(i => ({ id: i.id, name: i.name, category: i.category || '' })) } : {}),
         recent_look_names: recentNames,
         body_profile: state.quiz.styleSize || ''
     });
@@ -6815,7 +6943,7 @@ function isStandalone() { return (window.matchMedia && matchMedia('(display-mode
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 // Looks keep their signature so they can be shared later
-const LOOK_KEYS = ['look_name', 'ella_note', 'items', 'styling_notes', 'photo_tip', 'sig', 'card_meta', 'real_outfit'];
+const LOOK_KEYS = ['look_name', 'ella_note', 'items', 'styling_notes', 'photo_tip', 'sig', 'card_meta', 'real_outfit', 'from_closet'];
 function lookCopy(look, extra) {
   const out = {};
   LOOK_KEYS.forEach(k => { if (look && look[k] !== undefined) out[k] = look[k]; });
@@ -6987,6 +7115,12 @@ function renderGalleryInto(grid) {
   let looks = state.savedLooks.map((l, i) => ({ l, i }));
   const board = boards.find(b => b.id === activeBoard);
   if (board && grid.id === 'main-gallery-grid') looks = looks.filter(x => board.lookIds.includes(x.l.id));
+  const closetOnly = grid.id === 'mycloset-grid';
+  if (closetOnly) looks = looks.filter(x => x.l.from_closet);
+  if (!looks.length && closetOnly) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="es-icon">🧺</div>No looks from your closet yet. Pick <b>My closet</b> on any feature, then save the look you love.</div>';
+    return;
+  }
   if (!looks.length) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="es-icon">🪞</div>${board ? 'Nothing on this board yet. Open a look and tap ♡ Save to add it.' : 'No saved looks yet.<br>Generate an outfit and save it!'}</div>`;
     return;
@@ -7127,7 +7261,10 @@ function openCloset(from) {
   renderCloset();
   goTo('screen-closet');
 }
-function closetBack() { goTo(closetReturn); if (closetReturn === 'screen-daily') renderDailyForm(); }
+function closetBack() {
+  if (closetReturn === 'screen-mycloset') return openMyCloset();
+  goTo(closetReturn); if (closetReturn === 'screen-daily') renderDailyForm();
+}
 function renderCloset() {
   const quick = document.getElementById('closet-quick');
   const have = new Set(closetItems().map(i => i.name.toLowerCase()));
@@ -7216,7 +7353,7 @@ function openDaily() {
   goTo('screen-daily');
   track('daily_open');
   const saved = lsGet('el_daily', null);
-  if (saved && saved.day === todayLocal() && saved.look) renderDailyResult(saved.look);
+  if (state.source === 'mine' && saved && saved.day === todayLocal() && saved.look) renderDailyResult(saved.look);
   else document.getElementById('daily-result').hidden = true;
   if (!dailyWx && lsGet('el_wx_ok', false)) loadWeather(false);
   renderPushPanel('daily-push');
@@ -7245,6 +7382,13 @@ function renderDailyForm() {
   const box = document.getElementById('daily-closet');
   const n = namedCloset().length;
   box.innerHTML = '';
+  if (state.source !== 'mine') {      // from Ella's closet: new pieces for today, nothing of theirs needed
+    const t = document.createElement('span'); t.className = 'muted';
+    t.textContent = `${activeStylist === 'leon' ? 'Léon' : 'Ella'} picks new pieces for today. Pick My closet on the front page to use your own clothes.`;
+    box.appendChild(t);
+    document.getElementById('daily-go').disabled = false;
+    return;
+  }
   const t = document.createElement('span'); t.className = 'muted';
   t.textContent = n >= 3 ? `${n} pieces in your closet` : n ? `Only ${n} piece${n === 1 ? '' : 's'} so far. Ella needs at least 3.` : 'Your closet is empty. Add a few things you own (it takes a minute).';
   const e = document.createElement('button'); e.type = 'button'; e.className = n >= 3 ? 'link-btn' : 'btn-secondary btn-small'; e.textContent = n >= 3 ? 'Edit closet' : '+ Add clothes';
@@ -7265,10 +7409,11 @@ function loadWeather(ask) {
 }
 async function makeDailyFit(again) {
   const items = namedCloset();
-  if (items.length < 3) { openCloset('screen-daily'); return; }
   const plans = [...document.querySelectorAll('#daily-plans .chip-btn.on')].map(b => b.dataset.plan);
   const extra = document.getElementById('daily-plan-text').value.trim();
   if (extra) plans.push(extra);
+  if (state.source !== 'mine') return dailyFromElla(plans);
+  if (items.length < 3) { openCloset('screen-daily'); return; }
   const worn = lsGet('el_daily_worn', []).slice(0, 5).map(w => w.ids);
   const btn = document.getElementById('daily-go');
   const res = document.getElementById('daily-result');
@@ -7293,6 +7438,34 @@ async function makeDailyFit(again) {
     btn.textContent = '✦ Style today’s fit'; btn.disabled = namedCloset().length < 3;
   }
 }
+// Today's fit from Ella's closet: a new look for today's plans and weather, with pieces to buy (one free look)
+function dailyFromElla(plans) {
+  const wx = dailyWx ? `${dailyWx.temp_c}°C, ${dailyWx.summary} (high ${dailyWx.max_c}°, low ${dailyWx.min_c}°)` : (dailyFeel ? `it feels ${dailyFeel}` : '');
+  const occasion = `Today: ${plans.join(', ') || 'an ordinary day out'}` + (wx ? `. Weather: ${wx}` : '');
+  if (!lookAllowed(() => dailyFromElla(plans))) return;
+  state.occasion = 'Today’s fit'; state.planContext = null;
+  goTo('screen-generating');
+  requestLook('/api/outfit', {
+    occasion: occasion.slice(0, 300) + (state.city ? ` in ${state.city}` : ''),
+    celebrity: state.celeb || 'No specific muse', era: state.era || 'Upper East Side Glam', mode: 'discover',
+    budget: state.budget, currency: state.currency, gender: state.gender || 'women',
+    style_profile: buildQuizContext(), body_profile: state.quiz.styleSize || ''
+  }).then(() => { countLook(); goTo('screen-results'); switchTab('outfit'); spawnSparkles(); })
+    .catch(err => { if (err.aborted) return; openDaily(); if (!err.limit) alert(err.friendly || 'Ella hit a snag. Try again!'); });
+}
+function saveDailyLook(look, btn) {
+  const byId = {}; closetItems().forEach(i => { byId[i.id] = i; });
+  const items = (look.closet_items || []).map(it => ({ category: it.category || (byId[it.id] || {}).category || '', name: it.name,
+    brand: 'Your closet', yours: true, closet_id: it.id, description: it.how || '' }));
+  if (look.missing && look.missing.name) items.push({ category: 'To buy', name: look.missing.name, brand: '', description: look.missing.why || '' });
+  const sig = 'daily-' + todayLocal() + '-' + items.map(i => i.closet_id || i.name).join('.');
+  if (!state.savedLooks.find(l => l.sig === sig)) {
+    state.savedLooks.unshift({ id: Date.now(), sig, from_closet: true, look_name: look.look_name, title: look.look_name, ella_note: look.ella_note || '', items,
+      date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }), occasion: 'Today’s fit' });
+    if (!saveStateToStorageChecked()) toast('This phone’s storage for E&L is full. Remove a few closet photos.', 4000);
+  }
+  btn.textContent = '✓ Saved to My Closet'; btn.disabled = true;
+}
 function renderDailyResult(look) {
   const res = document.getElementById('daily-result');
   res.hidden = false;
@@ -7314,10 +7487,12 @@ function renderDailyResult(look) {
       <button class="btn-primary btn-small" id="daily-share">↗ Rate my fit</button>
       <button class="btn-secondary btn-small" id="daily-wear">✓ Wearing this</button>
       <button class="btn-secondary btn-small" id="daily-again">↺ Another option</button>
+      <button class="btn-secondary btn-small" id="daily-save">♡ Save</button>
     </div>
     <p class="tiny" style="text-align:center;margin-top:8px">Another option uses one of your free looks${isPro() ? '' : ' today'}.</p>`;
   document.getElementById('daily-share').onclick = () => openRate(look);
   document.getElementById('daily-again').onclick = () => makeDailyFit(true);
+  document.getElementById('daily-save').onclick = e => saveDailyLook(look, e.currentTarget);
   const wear = document.getElementById('daily-wear');
   wear.onclick = () => {
     const worn = lsGet('el_daily_worn', []);
@@ -7622,7 +7797,7 @@ function styleWedFn(k) {
     occasion: occasion + (state.city ? ` in ${state.city}` : ''),
     celebrity: state.celeb || 'No specific muse', character: state.character || '',
     era: state.era || (ethnic ? 'Contemporary Indian festive' : 'Upper East Side Glam'),
-    mode: 'discover', budget: state.budget, currency: state.currency, gender: state.gender || 'women',
+    mode: 'discover', budget: state.budget, currency: state.currency, gender: state.gender || 'women', ...closetPayload(),
     style_profile: buildQuizContext() + (ethnic ? ethnicBrief(state.gender || 'women') : ''),
     body_profile: state.quiz.styleSize || '',
     plan: { function: f.type, date: when, role: w.role, notes: f.notes, others: others.map(o => ({ function: o.type, summary: (o.look.items || []).slice(0, 5).map(i => i.name).join(' + ') })) },
@@ -7884,7 +8059,7 @@ function reelLook(it) {
   requestLook('/api/outfit', {
     mode: 'reel', reel: shot ? { kind: 'shot', image: it.image } : it.kind === 'link' ? { kind: 'link', link: it.link }
       : { kind: it.kind, id: it.id, title: it.title || it.caption || '', channel: it.channel || '' },
-    gender: state.gender || 'women', budget: state.budget, currency: state.currency,
+    gender: state.gender || 'women', budget: state.budget, currency: state.currency, ...closetPayload(),
     style_profile: buildQuizContext(), body_profile: state.quiz.styleSize || ''
   }, () => { state.occasion = shot ? 'From your screenshot' : it.kind === 'link' ? 'From a post you shared' : 'From a reel: ' + (it.title || it.caption || 'fashion reel').slice(0, 50); state.celeb = ''; state.era = ''; state.planContext = null; })
     .then(() => { countLook(); goTo('screen-results'); switchTab('outfit'); spawnSparkles(); })
@@ -7900,7 +8075,7 @@ const TOUR = [
   { el: '#start-btn', line: () => 'Tap here, tell me the plan, and I’ll style you. Even like your favourite celeb.' },
   { el: '#feat-grid [data-go="wedding"]', line: () => 'Wedding season? Every function sorted, and no repeats.' },
   { el: '#feat-grid [data-go="shop"]', line: () => 'Saw a fit on Insta? Send me the link and I’ll find every piece.' },
-  { el: '#feat-grid [data-go="closet"]', line: () => 'Add your own clothes and I’ll style what you already have.' },
+  { el: '#feat-grid [data-go="closet"]', line: () => 'Every look I make from your own clothes lives here. Add your clothes here too.' },
   { el: '#feat-grid [data-go="plan"]', line: () => 'Busy day? Tell me the plan and I’ll dress you for every stop.' },
   { el: '#feat-grid [data-go="dupe"]', line: () => 'Love a look but not the price? I’ll find it for less.' },
   { el: '#feat-grid [data-go="complete"]', line: () => 'Got one piece you love? Show me, and I’ll build the outfit around it.' },
@@ -8168,6 +8343,7 @@ function ownLinkLook() {
 
 // The "Where it's from" screen: up straight away (no loading page), the pieces fill in when Ella has found them.
 async function identifyOutfit(input) {
+  if (state.source === 'mine') { lastIdentify = input; closeOwnLook(); return rebuildIdentified(); }
   if (!lookAllowed(() => identifyOutfit(input))) return;
   lastIdentify = input;
   const pic = document.getElementById('id-pic');
@@ -8260,6 +8436,7 @@ function rebuildIdentified() {
   }
 }
 document.getElementById('own-overlay').addEventListener('click', e => { if (e.target.id === 'own-overlay') closeOwnLook(); });
+document.getElementById('source-overlay').addEventListener('click', e => { if (e.target.id === 'source-overlay') closeSource(); });
 
 // ══ The weekly challenge ═════════════════════════════════════════════════════
 let challengeTheme = null, challengeData = null;

@@ -690,6 +690,8 @@ INDIAN_GARMENT = re.compile(r"\b(lehenga|lehnga|saree|sari|sherwani|kurtas?|kurt
 def off_brief(text, data, kind='look'):
     """What in this answer breaks the brief: {'budget': [...], 'indian': [...]}, empty when it's fine. 'indian' lists
     Indian garments in a look that should be Western (the person didn't ask for Indian wear)."""
+    if data.get('_closet'):                  # their own clothes: nothing to price, and whatever they own is theirs to wear
+        return {'budget': [], 'indian': []}
     out = {'budget': off_budget(text, data, kind), 'indian': []}
     if data.get('_indian') or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank'):
         return out
@@ -709,7 +711,7 @@ def off_budget(text, data, kind='look'):
     or when the budget doesn't apply (closet pieces, a dupe or reel copying something, the muse's own real outfit)."""
     from brand_atlas import tier_of
     budget = str(data.get('budget') or '')
-    if budget not in ALLOWED_TIERS or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank'):
+    if budget not in ALLOWED_TIERS or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank') or data.get('_closet'):
         return []
     parsed = _parse(text)
     if not isinstance(parsed, dict):
@@ -725,7 +727,7 @@ def tier_misses(look, data):
     """[(index, why)] for the pieces of one look that aren't in its budget tier (see off_budget)."""
     from brand_atlas import tier_of
     budget = str(data.get('budget') or '')
-    if budget not in ALLOWED_TIERS or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank'):
+    if budget not in ALLOWED_TIERS or str(data.get('mode') or '') in COPY_MODES or data.get('_muse_bank') or data.get('_closet'):
         return []
     lo_hi = PRICE_BOUNDS[budget].get(str(data.get('currency') or 'INR').upper())
     out = []
@@ -733,7 +735,7 @@ def tier_misses(look, data):
         if not isinstance(it, dict):
             continue
         brand = str(it.get('brand') or '').strip()
-        if not brand or brand.lower().startswith('from my closet') or it.get('yours'):
+        if not brand or brand.lower().startswith(('from my closet', 'your closet')) or it.get('yours'):
             continue                             # their own piece is never off their budget
         what = f"{brand} {str(it.get('category') or 'piece').strip().lower()}"
         t = tier_of(brand)
@@ -797,7 +799,7 @@ def create_unique(client, data, prompt, max_tokens, model=None, kind='look', ima
             clash_note = _brief_note(off, data)
             continue
         clash = _clash(message.content[0].text, kind, gender, occasion, muse, who, planned,
-                       check=str(data.get('mode') or '') not in COPY_MODES and not data.get('_muse_bank'))
+                       check=str(data.get('mode') or '') not in COPY_MODES and not data.get('_muse_bank') and not data.get('_closet'))
         if not clash:
             return message
         print(f'[looks] try {attempt + 1}: repeat of "{clash}", restyling')
@@ -863,7 +865,7 @@ def stream_unique(client, data, prompt, max_tokens, model=None, kind='look', ima
             yield 'restart', {'why': 'budget' if off['budget'] else 'indian', 'budget': str(data.get('budget') or '')}
             continue
         clash = _clash(full, kind, gender, occasion, muse, who, planned,
-                       check=str(data.get('mode') or '') not in COPY_MODES and not data.get('_muse_bank'))
+                       check=str(data.get('mode') or '') not in COPY_MODES and not data.get('_muse_bank') and not data.get('_closet'))
         if not clash:
             yield 'done', full
             return

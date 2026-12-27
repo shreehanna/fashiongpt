@@ -209,6 +209,9 @@ def _finished(data, text):
     look = json.loads(_strip_fences(text))
     if data.get('mode') == 'complete':
         _keep_anchor(look, data)
+    if data.get('_closet') and isinstance(look, dict):
+        mark_closet(look.get('items'), data['_closet'], skip_first=data.get('mode') == 'complete')
+        look['from_closet'] = True
     try:              # pieces still outside the budget after Ella's one restyle: the app tucks them behind "Show it anyway"
         for i, why in tier_misses(look, data):
             look['items'][i]['off_tier'] = why
@@ -373,8 +376,70 @@ def _keep_anchor(look, data):
     items.insert(0, it)
 
 
+# ── "My closet": every feature can style from the clothes the shopper already owns ──────────────────────────────
+# The app sends source="closet" and their closet as [{id, name, category}] (names only: photos stay on the phone).
+# Ella must use those pieces by id; at most one piece to buy per look, and only if something essential is missing.
+# Those pieces come back as "yours" (no price, no shop), and the look is marked from_closet so the app can file it.
+MAX_CLOSET = 120
+
+
+def closet_of(data):
+    """The shopper's own pieces when they chose My closet, else []."""
+    if data.get('source') != 'closet' and data.get('mode') != 'closet':
+        return []
+    out, seen = [], set()
+    for c in (data.get('closet') or [])[:MAX_CLOSET]:
+        if not isinstance(c, dict):
+            continue
+        cid = ''.join(ch for ch in str(c.get('id') or '') if ch.isalnum() or ch in '-_')[:40]
+        name = ' '.join(str(c.get('name') or '').split())[:60]
+        cat = ' '.join(str(c.get('category') or '').split())[:20]
+        if cid and name and cid not in seen:
+            seen.add(cid)
+            out.append({'id': cid, 'name': name, 'category': cat})
+    return out
+
+
+def closet_rule(closet, anchored=False):
+    """The instruction added to any look prompt when they style from their own closet."""
+    lines = '\n'.join(f"{c['id']}: {c['name']}" + (f" ({c['category']})" if c['category'] else '') for c in closet)
+    theirs = ("Apart from their own piece described above (it stays first), every" if anchored else "Every")
+    return f"""
+
+MY CLOSET (this overrides the brands, budget, prices and shopping above): the shopper asked you to style them ONLY from clothes they already own. Their closet (id: piece):
+{lines}
+
+{theirs} item must be one of these pieces: give it "closet_id" (its id exactly as above), "yours": true, its "name" exactly as above, "brand": "Your closet", and empty "price" and "store". Use each piece at most once in a look. Never invent a piece they don't own. If something essential is missing (no shoes at all, nothing warm enough for the plan), you may add ONE piece to buy per look, as a normal item with a real brand, store and price and no closet_id; otherwise every item comes from their closet. If a muse, a photo or a link is involved, recreate its feel with what they own."""
+
+
+def mark_closet(items, closet, skip_first=False):
+    """Their pieces become "yours" with the closet's own names; anything that only claims to be theirs is shopped."""
+    if not closet or not isinstance(items, list):
+        return
+    by_id = {c['id']: c for c in closet}
+    by_name = {c['name'].lower(): c for c in closet}
+    for k, it in enumerate(items):
+        if not isinstance(it, dict) or (skip_first and k == 0):
+            continue
+        c = by_id.get(str(it.get('closet_id') or '')) or by_name.get(' '.join(str(it.get('name') or '').split()).lower())
+        if c:
+            it.update(yours=True, closet_id=c['id'], name=c['name'], brand='Your closet', price='', store='')
+            if c['category'] and not it.get('category'):
+                it['category'] = c['category']
+            for key in ('shop_url', 'link', 'url'):
+                it.pop(key, None)
+        else:
+            it.pop('closet_id', None)
+            if it.get('yours'):          # not in their closet after all: a piece to buy
+                it.pop('yours', None)
+                if str(it.get('brand') or '').lower().startswith('your'):
+                    it['brand'] = ''
+
+
 def look_response(data, prompt, max_tokens, image_url=None):
     """The look as one JSON reply, or written live when the page sends "stream": true."""
+    if data.get('_closet'):
+        prompt += closet_rule(data['_closet'], anchored=data.get('mode') == 'complete')
     if not data.get('stream'):
         message = create_unique(client, data, prompt, max_tokens, image_url=image_url)
         return jsonify(_finished(data, message.content[0].text))
@@ -430,6 +495,9 @@ def get_outfit():
     gender = data.get('gender', 'women')
     style_profile = data.get('style_profile', '')
     closet_context = data.get('closet_context', '')
+    data['_closet'] = closet_of(data)
+    if data.get('source') == 'closet' and len(data['_closet']) < 3:
+        return jsonify({'error': 'Add at least 3 things you own to your closet first.', 'closet': True}), 400
     recent_look_names = data.get('recent_look_names', [])
     body_profile = data.get('body_profile', '')
     data['_character'] = daily.find_character(data.get('character'))   # only the owner's own list, never the page's text
@@ -460,7 +528,7 @@ def get_outfit():
     brands = brands_for(data, gender, budget) or budget_brands.get(budget, budget_brands['everyday'])
 
     closet_instruction = ''
-    if mode == 'closet' and closet_context:
+    if mode == 'closet' and closet_context and not data['_closet']:
         closet_instruction = f"\n\nIMPORTANT: Style using items from the user's closet. {closet_context}"
 
     style_instruction = ''
@@ -1489,6 +1557,7 @@ def plan_stretch(data, days):
                                      f"today. Plan fewer days, or go Pro for more."}), 409
         extra.append(t)
     data['schedule'] = ' | '.join(f"{d['label']}: " + '; '.join(st['what'] for st in d['stops']) for d in days)[:1500]
+    closet = data.get('_closet') or []
     ctx = _plan_context(data)
     tier_rule, wear_line = budget_and_wear(data, ctx['budget'], ctx['price_guide'])
     city = ' '.join(str(data.get('city') or '').split())[:60]
@@ -1516,8 +1585,10 @@ Never mention a search engine, checking, listings or estimates. Prices are the c
 
 Return ONLY valid JSON:
 {{"title": "a chic title for these days", "palette": "the palette in a few words",
-  "capsule": [{{"category": "category", "name": "exact product name", "brand": "brand", "store": "bare domain like zara.com", "price": "price with the currency symbol"}}]}}""", 1500)
+  "capsule": [{{"category": "category", "name": "exact product name", "brand": "brand", "store": "bare domain like zara.com", "price": "price with the currency symbol"}}]}}"""
+                  + (closet_rule(closet).replace('ONE piece to buy per look', 'ONE piece to buy for the whole capsule') if closet else ''), 1500)
         pieces = [c for c in (cap.get('capsule') or []) if isinstance(c, dict) and c.get('name')][:9]
+        mark_closet(pieces, closet)
     except Exception as e:
         for x in extra:
             pro.refund_look(x)
@@ -1531,11 +1602,14 @@ Return ONLY valid JSON:
     def one_day(d):
         stops = d['stops'] or [{'time': '', 'what': 'No plans yet: an easy day out'}]
         sched = '; '.join(f"{st['time']} {st['what']}".strip() for st in stops)
-        prompt = _day_prompt(data, ctx, stops, sched, d['label'], capsule=capsule_block)
+        prompt = _day_prompt(data, ctx, stops, sched, d['label'], capsule=capsule_block) + (closet_rule(closet) if closet else '')
         for attempt in (1, 2):
             try:
                 look = ask(prompt, 3000)
                 if look.get('looks'):
+                    for lk in look['looks'][:4]:
+                        if isinstance(lk, dict):
+                            mark_closet(lk.get('items'), closet)
                     return dict(d, looks=look['looks'][:4], day_title=look.get('day_title', ''))
             except Exception as e:
                 print(f"[plan] {d['date']} try {attempt} failed:", repr(e)[:160])
@@ -1548,7 +1622,8 @@ Return ONLY valid JSON:
         pro.refund_look(x)                 # a day Ella couldn't plan isn't counted
     if len(failed) == len(planned):
         return jsonify({'error': 'Ella hit a snag planning these days. Try again.'}), 500
-    return jsonify({'day_title': cap.get('title') or 'Your days', 'palette': cap.get('palette', ''), 'capsule': pieces, 'days': planned})
+    return jsonify({'day_title': cap.get('title') or 'Your days', 'palette': cap.get('palette', ''), 'capsule': pieces, 'days': planned,
+                    'from_closet': bool(closet)})
 
 
 @app.route('/api/plan-day', methods=['POST'])
@@ -1557,6 +1632,9 @@ def plan_day():
     data = request.json or {}
     days = plan_days(data)
     if len(days) >= 2:
+        data['_closet'] = closet_of(data)
+        if data.get('source') == 'closet' and len(data['_closet']) < 3:
+            return jsonify({'error': 'Add at least 3 things you own to your closet first.', 'closet': True}), 400
         return plan_stretch(data, days)
     stops = day_stops(data)
     schedule = ' '.join(str(data.get('schedule') or '').split())[:600] or '; '.join(
@@ -1564,9 +1642,14 @@ def plan_day():
     if not schedule:
         return jsonify({'error': 'Add at least one thing you have on that day.'}), 400
     data['schedule'] = schedule
+    data['_closet'] = closet_of(data)
+    if data.get('source') == 'closet' and len(data['_closet']) < 3:
+        return jsonify({'error': 'Add at least 3 things you own to your closet first.', 'closet': True}), 400
     ctx = _plan_context(data)
     when = ' '.join(str(data.get('day_label') or '').split())[:40]
     prompt = _day_prompt(data, ctx, stops, schedule, when)
+    if data['_closet']:
+        prompt += closet_rule(data['_closet'])
 
     try:
         message = create_unique(client, data, prompt, 3000, kind='day')
@@ -1575,7 +1658,13 @@ def plan_day():
             response_text = response_text.split('```json')[1].split('```')[0].strip()
         elif '```' in response_text:
             response_text = response_text.split('```')[1].split('```')[0].strip()
-        return jsonify(json.loads(response_text))
+        plan = json.loads(response_text)
+        if data['_closet'] and isinstance(plan, dict):
+            for lk in plan.get('looks') or []:
+                if isinstance(lk, dict):
+                    mark_closet(lk.get('items'), data['_closet'])
+            plan['from_closet'] = True
+        return jsonify(plan)
     except json.JSONDecodeError as e:
         return jsonify({"error": f"Parse error: {str(e)}"}), 500
     except Exception as e:
