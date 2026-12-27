@@ -1384,18 +1384,61 @@ body::after {
 .btn-small { padding: 9px 14px; font-size: 11px; }
 .btn-primary[disabled], .btn-secondary[disabled] { opacity: .5; cursor: default; }
 
-/* Today row on the landing screen */
-.today-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px auto 4px; max-width: 480px; }
-.today-tile {
-  position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px;
-  align-items: center; text-align: left; padding: 12px 14px; min-height: 64px; cursor: pointer;
+/* Front page: every feature as a tile, then the two tiny ones (Today's fit, Sunday Edit) */
+.feat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px auto 0; max-width: 480px; }
+.today-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px auto 4px; max-width: 480px; }
+.feat-tile, .today-tile {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 9px; row-gap: 3px;
+  align-items: center; align-content: center; text-align: left; padding: 12px; min-height: 72px; cursor: pointer;
   background: rgba(251,246,236,0.92); border: 1px solid rgba(154,116,51,0.42); border-radius: var(--r-lg);
   font-family: var(--sans); color: var(--fg); text-shadow: none; box-shadow: 0 6px 18px rgba(60,40,15,0.1);
   transition: border-color .18s, transform .18s; min-width: 0;
 }
-.today-tile:hover { border-color: var(--ink); transform: translateY(-1px); }
-.today-tile:first-child { grid-column: 1 / -1; background: var(--ink); color: #F7F0E3; border-color: var(--ink); }
-.today-tile:first-child .tt-sub { color: #E3C88F; }
+.feat-tile:hover, .today-tile:hover { border-color: var(--ink); transform: translateY(-1px); }
+.feat-tile .tt-name { line-height: 1.3; }
+.feat-tile .tt-sub { white-space: normal; line-height: 1.2; }
+.today-tile { min-height: 52px; padding: 8px 12px; column-gap: 8px; row-gap: 1px; box-shadow: 0 4px 12px rgba(60,40,15,0.08); }
+.today-tile .tt-ico { font-size: 17px; width: 24px; }
+.today-tile .tt-name { font-size: 10.5px; }
+.today-tile .tt-sub { font-size: 13px; }
+.feat-tile.is-carried, .today-tile.is-carried, .landing-actions .is-carried { visibility: hidden; }
+@media (min-width: 760px) {
+  #screen-landing .landing-inner { max-width: 720px; }
+  .feat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 720px; gap: 12px; }
+  .today-row { max-width: 480px; }
+}
+
+/* the welcome: Ella and Léon fly around the name, behind the words */
+.welcome { position: relative; padding: 30px 0 2px; }
+.welcome > .landing-eyebrow, .welcome > .landing-title, .welcome > .landing-sub { position: relative; z-index: 1; pointer-events: none; }   /* taps go through to Ella and Léon */
+.welcome .landing-sub { margin: 0 auto 22px; }
+.sky { position: absolute; inset: -36px -6px -4px; pointer-events: none; }
+.sky-fairy {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: auto; cursor: pointer; will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 0 14px rgba(251,246,236,0.75)) drop-shadow(0 6px 14px rgba(60,40,15,0.28));
+}
+.sky-fairy .rig { height: var(--fh, 100px); --flap-speed: .62s; --flap-amp: 60deg; }
+.sky-fairy.is-hidden { visibility: hidden; }
+.sky .speech { z-index: 3; font-size: 22px; padding: 6px 16px 8px; pointer-events: none; }
+.stylist-toggle { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 auto 20px; }
+.st-label { font: 600 11px var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--ink); margin-right: 4px; }
+.st-or { font: italic 400 15px var(--serif); color: var(--fg2); }
+.st-btn {
+  position: relative; font: italic 400 30px/1.1 var(--serif); color: var(--fg2); background: none; border: 0;
+  padding: 2px 4px 8px; cursor: pointer; opacity: .72; transition: opacity .2s, color .2s;
+}
+.st-btn::after {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 1.5px;
+  background: var(--accent); transform: translateX(-50%); transition: width .3s ease;
+}
+.st-btn.on { color: var(--ink); opacity: 1; }
+.st-btn.on::after { width: 80%; }
+.st-btn:hover { opacity: 1; }
+.st-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the carry: a copy of the tapped tile that grows into the next screen */
+.carry-panel { position: absolute; left: 0; top: 0; overflow: hidden; box-shadow: 0 18px 50px rgba(40,28,14,0.28); }
+.carry-panel > .carry-face { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 50% 50%; box-shadow: none; }
 .tt-ico { grid-row: 1 / 3; font-size: 22px; line-height: 1; width: 30px; text-align: center; }
 .tt-name { font: 500 12px var(--sans); letter-spacing: .14em; text-transform: uppercase; min-width: 0; }
 .tt-sub { font: italic 400 14px var(--serif); color: var(--gold-ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1903,6 +1946,9 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 [data-theme="dark"] .stylist-card::before { background: radial-gradient(closest-side, rgba(18,13,9,0.85), rgba(18,13,9,0.45) 60%, rgba(18,13,9,0)); }
 [data-theme="dark"] .stylist-avatar { filter: drop-shadow(0 0 18px rgba(210,174,106,0.35)) drop-shadow(0 6px 18px rgba(0,0,0,0.5)); }
 [data-theme="dark"] .stylist-name { text-shadow: 0 0 10px rgba(18,13,9,0.9); }
+[data-theme="dark"] .sky-fairy { filter: drop-shadow(0 0 16px rgba(210,174,106,0.32)) drop-shadow(0 6px 16px rgba(0,0,0,0.55)); }
+[data-theme="dark"] .feat-tile, [data-theme="dark"] .today-tile { border-color: rgba(210,174,106,0.42); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+[data-theme="dark"] .feat-tile:hover, [data-theme="dark"] .today-tile:hover { border-color: var(--gold-fill); }
 [data-theme="dark"] .section-title em { color: var(--gold-ink); }
 
 /* buttons and anything "selected": gold with dark ink, the night version of black tie */
@@ -1914,19 +1960,19 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 [data-theme="dark"] .quiz-chip.selected, [data-theme="dark"] .detail-chip.selected, [data-theme="dark"] .occasion-tile.selected,
 [data-theme="dark"] .era-tile.selected, [data-theme="dark"] .gender-btn.selected, [data-theme="dark"] .mode-card.selected,
 [data-theme="dark"] .currency-btn.selected, [data-theme="dark"] .budget-btn.selected, [data-theme="dark"] .chip-btn.on,
-[data-theme="dark"] .who-row .gender-btn.selected, [data-theme="dark"] .pro-billing button.on, [data-theme="dark"] .today-tile:first-child {
+[data-theme="dark"] .who-row .gender-btn.selected, [data-theme="dark"] .pro-billing button.on {
   background: var(--gold-fill); border-color: var(--gold-fill); color: var(--on-gold); text-shadow: none; }
 [data-theme="dark"] .occasion-tile.selected .ot-name, [data-theme="dark"] .occasion-tile.selected .ot-icon,
 [data-theme="dark"] .era-tile.selected .era-name, [data-theme="dark"] .era-tile.selected .era-decade,
 [data-theme="dark"] .mode-card.selected .mc-title, [data-theme="dark"] .mode-card.selected .mc-desc { color: var(--on-gold); }
-[data-theme="dark"] .today-tile:first-child .tt-sub, [data-theme="dark"] .pro-billing button.on em { color: #5E4517; }
+[data-theme="dark"] .pro-billing button.on em { color: #5E4517; }
 [data-theme="dark"] .pro-pill { background: rgba(30,24,18,0.8); color: var(--fg); border-color: var(--fg3); }
 [data-theme="dark"] .pro-pill:hover { background: var(--gold-fill); color: var(--on-gold); }
 [data-theme="dark"] .toast { background: var(--gold-fill); color: var(--on-gold); }
 
 /* surfaces */
 [data-theme="dark"] .looks-meter, [data-theme="dark"] .results-ella-note, [data-theme="dark"] .where-pill, [data-theme="dark"] .who-row,
-[data-theme="dark"] .panel, [data-theme="dark"] .today-tile, [data-theme="dark"] .install-banner, [data-theme="dark"] .plan-banner,
+[data-theme="dark"] .panel, [data-theme="dark"] .today-tile, [data-theme="dark"] .feat-tile, [data-theme="dark"] .install-banner, [data-theme="dark"] .plan-banner,
 [data-theme="dark"] .reel-info, [data-theme="dark"] .oi-shop.is-search { background: var(--surface); }
 [data-theme="dark"] .who-row { border-color: rgba(210,174,106,0.45); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
 [data-theme="dark"] .who-row .gender-btn:hover { background: rgba(243,233,216,0.06); }
@@ -1971,19 +2017,18 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
   <button class="theme-pill" id="theme-pill" type="button" onclick="cycleTheme()" aria-label="Theme">◐ Auto</button>
   <button class="pro-pill" onclick="openPaywall('browse')">✦ Get Pro</button>
   <div class="landing-inner">
-    <div class="landing-eyebrow">Two stylists. One look.</div>
-    <h1 class="landing-title">E<em>&amp;</em>L</h1>
-    <p class="landing-sub" id="landing-sub-text">Spotted: you, in the best look in the room. Courtesy of Ella and Léon.</p>
+    <div class="welcome" id="welcome">
+      <div class="sky" id="landing-sky" aria-hidden="true"></div>
+      <div class="landing-eyebrow">Welcome to</div>
+      <h1 class="landing-title">E<em>&amp;</em>L</h1>
+      <p class="landing-sub" id="landing-sub-text">Spotted: you, in the best look in the room. Courtesy of Ella and Léon.</p>
+    </div>
 
-    <div class="stylist-picker">
-      <div class="stylist-card active" id="card-ella" onclick="chooseStylist('ella')">
-        <div class="stylist-avatar"><div class="rig rig-ella" role="img" aria-label="Ella"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div></div>
-        <div class="stylist-name">Ella</div>
-      </div>
-      <div class="stylist-card" id="card-leon" onclick="chooseStylist('leon')">
-        <div class="stylist-avatar"><div class="rig rig-leon" role="img" aria-label="Léon"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div></div>
-        <div class="stylist-name">Léon</div>
-      </div>
+    <div class="stylist-toggle" role="radiogroup" aria-label="Your stylist">
+      <span class="st-label">Your stylist</span>
+      <button class="st-btn on" id="st-ella" type="button" role="radio" aria-checked="true" onclick="chooseStylist('ella')">Ella</button>
+      <span class="st-or" aria-hidden="true">or</span>
+      <button class="st-btn" id="st-leon" type="button" role="radio" aria-checked="false" onclick="chooseStylist('leon')">Léon</button>
     </div>
 
     <div class="landing-who">
@@ -2001,32 +2046,30 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
     </div>
 
     <div class="landing-actions">
-      <button class="btn-primary" id="start-btn" onclick="goToQuiz()">Let Ella style me ✦</button>
-      <button class="btn-secondary" onclick="goToGallery()">My Looks</button>
+      <button class="btn-primary" id="start-btn" data-go="style" onclick="carryInto(this, goToQuiz)">Let Ella style me ✦</button>
+      <button class="btn-secondary" data-go="looks" onclick="carryInto(this, goToGallery)">My Looks</button>
     </div>
     <button class="can-btn" id="can-btn" type="button" onclick="openTour()" aria-haspopup="dialog">✨ What can Ella do?</button>
     <div class="tour-invite" id="tour-invite" hidden>
-      <button class="ti-go" type="button" onclick="openTour()">👋 New here? Let me show you around · 30 sec</button>
+      <button class="ti-go" type="button" onclick="openTour()">👋 New here? Let me show you around · 1 min</button>
       <button class="ti-x" type="button" onclick="dismissTourInvite()" aria-label="Not now">✕</button>
     </div>
     <div class="looks-meter" id="looks-meter" aria-live="polite"></div>
+
+    <div class="feat-grid" id="feat-grid">
+      <button class="feat-tile" type="button" data-go="wedding" onclick="carryInto(this, openWedding)"><span class="tt-ico" aria-hidden="true">💍</span><span class="tt-name">Weddings</span><span class="tt-sub" id="tt-wed">Every function</span></button>
+      <button class="feat-tile" type="button" data-go="shop" onclick="carryInto(this, () => openOwnLook('find'))"><span class="tt-ico" aria-hidden="true">🔎</span><span class="tt-name">Shop any outfit</span><span class="tt-sub">Insta link or photo</span></button>
+      <button class="feat-tile" type="button" data-go="closet" onclick="carryInto(this, openClosetShortcut)"><span class="tt-ico" aria-hidden="true">🧺</span><span class="tt-name">My Closet</span><span class="tt-sub">Style what you own</span></button>
+      <button class="feat-tile" type="button" data-go="plan" onclick="carryInto(this, openPlanDay)"><span class="tt-ico" aria-hidden="true">📅</span><span class="tt-name">Plan My Day</span><span class="tt-sub">Every stop, sorted</span></button>
+      <button class="feat-tile" type="button" data-go="dupe" onclick="carryInto(this, openDupeLook)"><span class="tt-ico" aria-hidden="true">🪞</span><span class="tt-name">Dupe a Look</span><span class="tt-sub">The look for less</span></button>
+      <button class="feat-tile" type="button" data-go="complete" onclick="carryInto(this, openCompleteLook)"><span class="tt-ico" aria-hidden="true">✨</span><span class="tt-name">Complete an Outfit</span><span class="tt-sub">From one piece</span></button>
+    </div>
     <div class="today-row" id="today-row">
-      <button class="today-tile" type="button" onclick="openDaily()"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-name">Today's fit</span><span class="tt-sub" id="tt-daily">From your own closet</span></button>
-      <button class="today-tile" type="button" onclick="openEdit()"><span class="tt-ico" aria-hidden="true">✦</span><span class="tt-name">Sunday Edit</span><span class="tt-sub">Story of the week</span><i class="tt-dot" id="tt-edit-dot" hidden></i></button>
-      <button class="today-tile" type="button" onclick="openWedding()"><span class="tt-ico" aria-hidden="true">💍</span><span class="tt-name">Weddings</span><span class="tt-sub" id="tt-wed">Every function</span></button>
-      <button class="today-tile" type="button" onclick="openOwnLook('find')"><span class="tt-ico" aria-hidden="true">🔎</span><span class="tt-name">Shop any outfit</span><span class="tt-sub">Insta link or photo</span></button>
+      <button class="today-tile" type="button" data-go="daily" onclick="carryInto(this, openDaily)"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-name">Today's fit</span><span class="tt-sub" id="tt-daily">From your own closet</span></button>
+      <button class="today-tile" type="button" data-go="edit" onclick="carryInto(this, openEdit)"><span class="tt-ico" aria-hidden="true">✦</span><span class="tt-name">Sunday Edit</span><span class="tt-sub">The story of the fit</span><i class="tt-dot" id="tt-edit-dot" hidden></i></button>
     </div>
     <div class="install-banner" id="install-banner" hidden></div>
     <button class="get-app" id="get-app" type="button" onclick="installApp()" hidden>📲 Get the E&amp;L app</button>
-    <div style="margin-top:16px">
-    </div>
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
-      <button class="btn-secondary" style="font-size:11px;padding:9px 16px" onclick="openClosetShortcut()">🧺 My Closet</button>
-      <button class="btn-secondary" style="font-size:11px;padding:9px 16px" onclick="openPlanDay()">📅 Plan My Day</button>
-      <button class="btn-secondary" style="font-size:11px;padding:9px 16px" onclick="openDupeLook()">🪞 Dupe a Look</button>
-      <button class="btn-secondary" style="font-size:11px;padding:9px 16px" onclick="openOwnLook('find')">🔎 Shop any outfit</button>
-      <button class="btn-secondary" style="font-size:11px;padding:9px 16px" onclick="openCompleteLook()">✨ Complete an Outfit</button>
-    </div>
     <div class="divider-word" style="margin-top:40px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;">As seen on</div>
     <div style="display:flex;gap:20px;justify-content:center;opacity:0.35;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;font-weight:500;color:var(--fg2)">
       <span>4.82 ★ avg</span>
@@ -3193,6 +3236,7 @@ function goTo(screenId) {
   document.getElementById(screenId).classList.add('active');
   window.scrollTo(0, 0);
   endFlight();
+  try { skyRun(screenId === 'screen-landing'); } catch (e) {}
   if (screenId === 'screen-landing') updateLooksMeter();
   if (screenId === 'screen-generating') {
     const leon = activeStylist === 'leon';
@@ -5540,16 +5584,17 @@ let activeStylist = 'ella';
 
 function chooseStylist(name) {
   activeStylist = name;
-  document.getElementById('card-ella').classList.toggle('active', name === 'ella');
-  document.getElementById('card-leon').classList.toggle('active', name === 'leon');
+  for (const w of ['ella', 'leon']) {
+    const b = document.getElementById('st-' + w);
+    if (b) { b.classList.toggle('on', w === name); b.setAttribute('aria-checked', String(w === name)); }
+  }
   window._activeStylist = name;
   const who = name === 'ella' ? 'Ella' : 'Léon';
   document.getElementById('start-btn').textContent = `Let ${who} style me ✦`;
   const can = document.getElementById('can-btn');
   if (can) can.textContent = `✨ What can ${who} do?`;
   document.getElementById('final-style-btn').textContent = `✦ Let ${who} style me`;
-  if (name === 'ella') launchEllaEntrance();
-  else launchLeonEntrance();
+  skyGreet(name);
 }
 
 // ── Stylist flights ──────────────────────────────────────────────
@@ -5641,119 +5686,225 @@ function burst(stage, x, y, who, n = 26) {
   for (let i = 0; i < n; i++) puffDust(stage, x, y, who, { burst: true, size: 5 });
 }
 
-// Lift the card's fairy off the page onto a fixed stage that covers the viewport.
-function takeOff(who) {
-  endFlight();
-  const stage = document.getElementById('stylist-stage');
-  const home = document.querySelector(`#card-${who} .rig`);
-  const r = home.getBoundingClientRect();
-  const flyer = document.createElement('div');
-  flyer.className = 'flyer';
-  const bob = document.createElement('div');
-  bob.className = 'flyer-bob';
-  const rig = makeRig(who);
-  rig.classList.add('is-flying');
-  bob.appendChild(rig); flyer.appendChild(bob);
-  stage.innerHTML = ''; stage.hidden = false; stage.appendChild(flyer);
-  home.style.visibility = 'hidden';
-  const H = 170, W = H * RIG_RATIO[who];
-  let alive = true, raf = 0;
-  const timers = [];
-  const trail = () => {
-    if (!alive) return;
-    const b = rig.getBoundingClientRect();
-    const per = who === 'ella' ? 2 : 3;
-    for (let i = 0; i < per; i++) {
-      const spread = who === 'ella' ? [-0.1, 1.2, 0.05, 0.6] : [0.2, 0.6, 0.15, 0.35];
-      puffDust(stage, b.left + b.width * (spread[0] + Math.random() * spread[1]), b.top + b.height * (spread[2] + Math.random() * spread[3]), who);
-    }
-    raf = requestAnimationFrame(trail);
-  };
-  raf = requestAnimationFrame(trail);
-  const f = {
-    who, stage, flyer, bob, rig, W, H,
-    homeX: r.left + r.width / 2, homeY: r.top + r.height / 2, homeScale: r.height / H,
-    later(fn, ms) { timers.push(setTimeout(() => alive && fn(), ms)); },
-    stop() {
-      alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
-      stage.getAnimations({ subtree: true }).forEach(a => a.cancel());
-      stage.innerHTML = ''; stage.hidden = true; home.style.visibility = '';
-    },
-    land() {
-      burst(stage, f.homeX, f.homeY - r.height * 0.15, who, 22);
-      home.style.visibility = '';
-      flyer.remove(); alive = false; cancelAnimationFrame(raf);
-      setTimeout(() => { if (flight === f) { stage.hidden = true; stage.innerHTML = ''; flight = null; } }, 1500);
-    }
-  };
-  flight = f;
-  burst(stage, f.homeX, f.homeY - r.height * 0.15, who, 18);
-  return f;
-}
+// ── The welcome sky: Ella and Léon fly loops around the name, behind the words ──
+// Each follows a wobbly oval round the title, half a lap apart, so they chase each other. Smaller at the top
+// of the loop (further away). Tap one to make her your stylist. Drawn again when the page changes size,
+// paused while the front page isn't showing. With reduced motion they just stand either side of the name.
+var sky = { els: {}, anims: [], w: 0 };
+const SKY_LAP = 15000;
+const HAND = { ella: [0.356, 0.48], leon: [0.58, 0.5] };   // Ella's left hand, Léon's right (share of the picture's width, height): they hold the corners from just inside
 
-// Hover at the centre, pop a speech bubble, say the line, then fly home.
-function hoverAndGreet(f, cx, cy, big, line) {
-  if (flight !== f) return;
-  const vw = innerWidth, vh = innerHeight;
-  f.rig.classList.replace('is-flying', 'is-hovering');
-  f.bob.animate([{ transform: 'translateY(-5px)' }, { transform: 'translateY(5px)' }],
-    { duration: 700, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-  burst(f.stage, cx, cy - f.H * big * 0.2, f.who, 30);
-  stylistSpeak(f.who === 'ella' ? 'Hi babe.' : 'Howdy, mate!', f.who);
+function skyHost() { return document.getElementById('landing-sky'); }
+function buildSky() {
+  const host = skyHost();
+  if (!host || !host.offsetParent) return;
+  sky.anims.forEach(a => a.cancel()); sky.anims = [];
+  if (!sky.els.ella) {
+    for (const who of ['ella', 'leon']) {
+      const el = document.createElement('div');
+      el.className = 'sky-fairy'; el.dataset.who = who;
+      el.appendChild(makeRig(who));
+      el.addEventListener('click', () => chooseStylist(who));
+      host.appendChild(el); sky.els[who] = el;
+    }
+  }
+  const W = host.clientWidth, Hh = host.clientHeight;
+  sky.w = W;
+  const fh = W < 420 ? 112 : 140;
+  host.style.setProperty('--fh', fh + 'px');
+  const title = host.parentElement.querySelector('.landing-title');
+  const hr = host.getBoundingClientRect(), tr = title.getBoundingClientRect();
+  const cx = W / 2, cy = tr.top - hr.top + tr.height * 0.5;
+  for (const who of ['ella', 'leon']) {
+    const el = sky.els[who], fw = fh * RIG_RATIO[who];
+    const rx = Math.max(60, Math.min(W / 2 - fw * 0.45, 300));
+    if (!motionOK()) {
+      el.style.transform = `translate(${(who === 'ella' ? cx - rx : cx + rx) - fw / 2}px, ${cy - fh / 2}px)`;
+      continue;
+    }
+    el.style.transform = '';
+    const up = Math.max(30, cy - (34 + fh * 0.4));        // keeps her clear of the buttons at the very top
+    const down = Math.max(40, Hh - cy - fh * 0.5);
+    const ph = who === 'ella' ? 0 : Math.PI, w1 = who === 'ella' ? 0 : 1.3, w2 = who === 'ella' ? 0.6 : 2.1;
+    const frames = [], N = 120;
+    for (let i = 0; i <= N; i++) {
+      const t = (i / N) * Math.PI * 2 + ph, sn = Math.sin(t);
+      const x = cx + rx * Math.cos(t) + 10 * Math.sin(3 * t + w1);
+      const y = cy + (sn < 0 ? up : down) * sn * 0.92 + 12 * Math.sin(2 * t + w2);
+      const bank = Math.max(-14, Math.min(14, -rx * Math.sin(t) * 0.06));
+      const sc = 0.8 + 0.1 * (sn + 1);
+      frames.push({ offset: i / N, transform: `translate(${(x - fw / 2).toFixed(1)}px, ${(y - fh / 2).toFixed(1)}px) rotate(${bank.toFixed(1)}deg) scale(${sc.toFixed(3)})` });
+    }
+    sky.anims.push(el.animate(frames, { duration: SKY_LAP, iterations: Infinity }));
+  }
+}
+function skyRun(on) {
+  if (!sky) return;
+  if (!on) { sky.anims.forEach(a => a.pause()); return; }
+  const host = skyHost();
+  if (host && host.offsetParent && (!sky.els.ella || host.clientWidth !== sky.w)) buildSky();
+  sky.anims.forEach(a => a.play());
+}
+let skyResize = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(skyResize);
+  skyResize = setTimeout(() => { if (skyHost() && skyHost().offsetParent) buildSky(); }, 200);
+});
+
+// Picked: she stops for a beat in the sky, a puff of dust, and says hello.
+function skyGreet(who) {
+  stylistSpeak(who === 'ella' ? 'Hi babe.' : 'Howdy, mate!', who);
+  const host = skyHost(), el = sky.els[who];
+  if (!host || !el || !host.offsetParent || carrying) return;
+  host.querySelectorAll('.speech').forEach(n => n.remove());
+  const hr = host.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const anim = sky.anims.find(a => a.effect && a.effect.target === el);
+  if (anim) { anim.pause(); setTimeout(() => { if (skyHost().offsetParent && !carrying) anim.play(); }, 1700); }
+  if (motionOK() && !flight) {
+    const stage = document.getElementById('stylist-stage');
+    stage.hidden = false;
+    burst(stage, r.left + r.width / 2, r.top + r.height * 0.35, who, 22);
+    setTimeout(() => { if (!flight && !carrying) { stage.hidden = true; stage.innerHTML = ''; } }, 1800);
+  }
   const bubble = document.createElement('div');
   bubble.className = 'speech';
-  bubble.textContent = line;
-  f.stage.appendChild(bubble);
+  bubble.textContent = who === 'ella' ? 'Hi babe' : 'Howdy, mate!';
+  host.appendChild(bubble);
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
-  const bx = Math.min(cx + f.W * big * 0.2, vw - bw - 12);
-  const by = Math.max(12, cy - f.H * big * 0.5 - bh * 0.35);
+  const bx = Math.max(0, Math.min(host.clientWidth - bw, r.left - hr.left + r.width * 0.55));
+  const by = Math.max(0, r.top - hr.top - bh * 0.55);
   bubble.animate([
     { transform: `translate(${bx}px, ${by}px) scale(0.3)`, opacity: 0 },
-    { transform: `translate(${bx}px, ${by}px) scale(1.08)`, opacity: 1, offset: 0.7 },
+    { transform: `translate(${bx}px, ${by}px) scale(1.06)`, opacity: 1, offset: 0.7 },
     { transform: `translate(${bx}px, ${by}px) scale(1)`, opacity: 1 }
-  ], { duration: 380, easing: 'ease-out', fill: 'forwards' });
-  f.later(() => {
-    bubble.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
-    f.rig.classList.replace('is-hovering', 'is-flying');
-    const side = f.homeX < cx ? -1 : 1;
-    const lift = [(cx + f.homeX) / 2 + side * vw * 0.12, Math.min(cy, f.homeY) - vh * 0.2];
-    const pathOut = flightPath([[cx, cy], lift, [f.homeX, f.homeY - vh * 0.08], [f.homeX, f.homeY]], 60);
-    const outAnim = f.flyer.animate(
-      flightFrames(pathOut, f.W, f.H, u => big + (f.homeScale - big) * u),
-      { duration: 1300, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'forwards' }
-    );
-    outAnim.onfinish = () => { if (flight === f) f.land(); };
-  }, 2100);
+  ], { duration: motionOK() ? 360 : 1, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => {
+    const out = bubble.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+    out.onfinish = () => bubble.remove();
+  }, 1700);
 }
 
-// Ella: mirrors Léon's swoop from the other side, same timing, then says hi.
-function launchEllaEntrance() {
-  if (!motionOK()) { stylistSpeak('Hi babe.', 'ella'); return; }
-  const f = takeOff('ella');
-  const vw = innerWidth, vh = innerHeight;
-  const cx = vw / 2, cy = vh * 0.46;
-  const big = Math.min(1.7, Math.max(1.15, vh / 460));
-  const pathIn = flightPath([[f.homeX, f.homeY], [vw * 0.22, vh * 0.2], [vw * 0.38, vh * 0.12], [cx, cy]], 60);
-  const inAnim = f.flyer.animate(
-    flightFrames(pathIn, f.W, f.H, u => f.homeScale + (big - f.homeScale) * u),
-    { duration: 1500, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' }
-  );
-  inAnim.onfinish = () => hoverAndGreet(f, cx, cy, big, 'Hi babe');
+// ── Carried in: tap anything on the front page and Ella and Léon fly to it, take a top corner each,
+// lift it, and it opens out into the next screen (about a second). Skipped with reduced motion. ──
+let carrying = false;
+const waitAnim = (a, ms) => Promise.race([a.finished.catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+function solidColour(c) {
+  const m = /rgba?\(([^)]+)\)/.exec(c || '');
+  if (!m) return 'var(--bg)';
+  const p = m[1].split(',').map(x => x.trim());
+  if (p.length === 4 && parseFloat(p[3]) === 0) return getComputedStyle(document.body).backgroundColor || 'var(--bg)';
+  return `rgb(${p[0]}, ${p[1]}, ${p[2]})`;
 }
+async function carryInto(el, action) {
+  if (carrying) return;
+  const go = () => {
+    try { const res = action(); if (res && typeof res.catch === 'function') res.catch(e => console.error(e)); }
+    catch (e) { console.error(e); }
+  };
+  const landing = document.getElementById('screen-landing');
+  const r = el && el.getBoundingClientRect();
+  if (!motionOK() || !landing.classList.contains('active') || !r || !r.width || r.bottom < 0 || r.top > innerHeight) return go();
+  carrying = true;
+  endFlight();
+  const stage = document.getElementById('stylist-stage');
+  let panel = null;
+  try { panel = await carryLift(el, r, stage); } catch (e) { console.error(e); }
+  go();
+  el.classList.remove('is-carried');
+  Object.values(sky.els).forEach(f => f.classList.remove('is-hidden'));
+  if (panel) {
+    stage.querySelectorAll('.flyer, .dust-layer').forEach(n => n.remove());
+    await waitAnim(panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }), 700);
+  }
+  stage.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  stage.innerHTML = ''; stage.hidden = true;
+  carrying = false;
+}
+async function carryLift(el, r, stage) {
+  const vw = innerWidth, vh = innerHeight, lift = 10;
+  stage.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  stage.innerHTML = ''; stage.hidden = false;
 
-// Léon: swoops up to the centre of the page, hovers, says hello, then heads back.
-function launchLeonEntrance() {
-  if (!motionOK()) { stylistSpeak('Howdy, mate!', 'leon'); return; }
-  const f = takeOff('leon');
-  const vw = innerWidth, vh = innerHeight;
-  const cx = vw / 2, cy = vh * 0.46;
-  const big = Math.min(1.9, Math.max(1.2, vh / 420));
-  const pathIn = flightPath([[f.homeX, f.homeY], [vw * 0.78, vh * 0.2], [vw * 0.62, vh * 0.12], [cx, cy]], 60);
-  const inAnim = f.flyer.animate(
-    flightFrames(pathIn, f.W, f.H, u => f.homeScale + (big - f.homeScale) * u),
-    { duration: 1500, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' }
-  );
-  inAnim.onfinish = () => hoverAndGreet(f, cx, cy, big, 'Howdy, mate!');
+  // a copy of the tile, on top of everything, that will grow into the next screen
+  const cs = getComputedStyle(el), rad = cs.borderTopLeftRadius;
+  const panel = document.createElement('div');
+  panel.className = 'carry-panel';
+  Object.assign(panel.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: rad, background: solidColour(cs.backgroundColor) });
+  const face = el.cloneNode(true);
+  face.removeAttribute('onclick'); face.removeAttribute('id');
+  face.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  face.classList.remove('is-carried'); face.classList.add('carry-face');
+  face.setAttribute('aria-hidden', 'true'); face.tabIndex = -1;
+  Object.assign(face.style, { width: r.width + 'px', height: r.height + 'px' });
+  panel.appendChild(face); stage.appendChild(panel);
+  el.classList.add('is-carried');
+
+  // the two of them, a little taller than the tile
+  const H = Math.round(Math.max(88, Math.min(128, r.height * 1.4)));
+  Object.values(sky.els).forEach(f => f.classList.add('is-hidden'));
+  const pair = ['ella', 'leon'].map((who, k) => {
+    const W = H * RIG_RATIO[who], [hx, hy] = HAND[who];
+    const flyer = document.createElement('div');
+    flyer.className = 'flyer';
+    flyer.style.transformOrigin = `${(W * hx).toFixed(1)}px ${(H * hy).toFixed(1)}px`;
+    const bob = document.createElement('div'); bob.className = 'flyer-bob';
+    const rig = makeRig(who); rig.classList.add('is-flying'); rig.style.height = H + 'px';
+    bob.appendChild(rig); flyer.appendChild(bob); stage.appendChild(flyer);
+    // from where she is in the sky, or in from the side if the sky has scrolled away
+    const src = sky.els[who], sr = src && src.offsetParent ? src.getBoundingClientRect() : null;
+    const seen = sr && sr.bottom > 0 && sr.top < vh;
+    const from = seen ? [sr.left + sr.width * hx, sr.top + sr.height * hy] : [k ? vw + 50 : -50, Math.max(40, r.top - 150)];
+    return { who, flyer, bob, rig, W, hx, hy, from, s0: seen ? sr.height / H : 1, to: [k ? r.right : r.left, r.top] };
+  });
+  const at = (f, x, y, sc, bank = 0) => `translate(${(x - f.W * f.hx).toFixed(1)}px, ${(y - H * f.hy).toFixed(1)}px) rotate(${bank.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+
+  // 1. fly to the corners: Ella the top left, Léon the top right
+  const T1 = 580;
+  const approach = pair.map((f, k) => {
+    const mid = [(f.from[0] + f.to[0]) / 2 + (k ? 1 : -1) * Math.min(80, vw * 0.12), Math.min(f.from[1], f.to[1]) - 70];
+    const path = flightPath([f.from, mid, f.to], 40);
+    const frames = path.map((pt, i) => {
+      const a = path[Math.max(0, i - 2)], b = path[Math.min(path.length - 1, i + 2)], u = i / (path.length - 1);
+      const bank = Math.max(-22, Math.min(22, (b[0] - a[0]) * 0.25)) * (1 - u);
+      return { offset: u, transform: at(f, pt[0], pt[1], f.s0 + (1 - f.s0) * u, bank) };
+    });
+    return f.flyer.animate(frames, { duration: T1, delay: k * 70, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' });
+  });
+  let trailing = true;
+  const trail = () => {
+    if (!trailing) return;
+    const b = pair[0].rig.getBoundingClientRect();
+    for (let i = 0; i < 2; i++) puffDust(stage, b.left + b.width * (0.1 + Math.random() * 0.8), b.top + b.height * (0.2 + Math.random() * 0.6), 'ella');
+    requestAnimationFrame(trail);
+  };
+  requestAnimationFrame(trail);
+  await Promise.all(approach.map(a => waitAnim(a, T1 + 500)));
+  trailing = false;
+
+  // 2. they grab the corners, lift it, and it opens out to the whole screen with them still holding on
+  pair.forEach(f => f.rig.classList.replace('is-flying', 'is-hovering'));
+  burst(stage, r.left, r.top, 'ella', 14);
+  const T2 = 740, up = { offset: 0.24, easing: 'cubic-bezier(.6,0,.25,1)' };
+  const box = (x, y, w, h, br) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: br });
+  const grow = [
+    panel.animate([
+      { ...box(r.left, r.top, r.width, r.height, rad), offset: 0, easing: 'ease-out' },
+      { ...box(r.left, r.top - lift, r.width, r.height, rad), ...up },
+      box(0, 0, vw, vh, '0px')
+    ], { duration: T2, fill: 'forwards' }),
+    face.animate([{ opacity: 1 }, { opacity: 1, offset: 0.24 }, { opacity: 0, offset: 0.6 }, { opacity: 0 }], { duration: T2, fill: 'forwards' })
+  ];
+  pair.forEach((f, k) => {
+    const end = k ? [vw, 0] : [0, 0];
+    grow.push(f.flyer.animate([
+      { transform: at(f, f.to[0], f.to[1], 1), offset: 0, easing: 'ease-out' },
+      { transform: at(f, f.to[0], f.to[1] - lift, 1), ...up },
+      { transform: at(f, end[0], end[1], 1.9) }
+    ], { duration: T2, fill: 'forwards' }));
+    f.bob.animate([{ opacity: 1 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], { duration: T2, fill: 'forwards' });
+  });
+  await Promise.all(grow.map(a => waitAnim(a, T2 + 500)));
+  return panel;
 }
 
 // ── Stylist voices ──
@@ -7702,14 +7853,17 @@ function reelLook(it) {
 // (the lines are fixed, so each voice clip is paid for once and then kept), and moves on by herself.
 // Tap the lit-up button to jump straight in, tap anywhere else for the next stop. Stops are in page order.
 const TOUR = [
-  { line: who => `Hey, I'm ${who}! Let me show you around. Thirty seconds, promise.` },
+  { line: who => `Hey, I'm ${who}! Let me show you around. Under a minute, promise.` },
   { el: '#start-btn', line: () => 'Tap here, tell me the plan, and I’ll style you. Even like your favourite celeb.' },
-  { el: '#screen-landing .landing-actions [onclick="goToGallery()"]', line: () => 'Everything you save lives here. Share a look and let your friends vote.' },
-  { el: '#today-row [onclick="openDaily()"]', line: () => 'Every morning, an outfit from your own closet. Weather included.' },
-  { el: '#today-row [onclick="openEdit()"]', line: () => 'Every Sunday: the outfit everyone\u2019s talking about, and where to get it.' },
-  { el: '#today-row [onclick="openWedding()"]', line: () => 'Wedding season? Every function sorted, and no repeats.' },
-  { el: '#today-row [onclick="openOwnLook(\'find\')"]', line: () => 'Saw a fit on Insta? Send me the link and I’ll find every piece.' },
-  { el: () => (document.querySelector('#screen-landing [onclick="openPlanDay()"]') || {}).parentElement, line: () => 'More tricks down here: your closet, dupes and brands that suit you.' },
+  { el: '#screen-landing [data-go="looks"]', line: () => 'Everything you save lives here. Share a look and let your friends vote.' },
+  { el: '#feat-grid [data-go="wedding"]', line: () => 'Wedding season? Every function sorted, and no repeats.' },
+  { el: '#feat-grid [data-go="shop"]', line: () => 'Saw a fit on Insta? Send me the link and I’ll find every piece.' },
+  { el: '#feat-grid [data-go="closet"]', line: () => 'Add your own clothes and I’ll style what you already have.' },
+  { el: '#feat-grid [data-go="plan"]', line: () => 'Busy day? Tell me the plan and I’ll dress you for every stop.' },
+  { el: '#feat-grid [data-go="dupe"]', line: () => 'Love a look but not the price? I’ll find it for less.' },
+  { el: '#feat-grid [data-go="complete"]', line: () => 'Got one piece you love? Show me, and I’ll build the outfit around it.' },
+  { el: '#today-row [data-go="daily"]', line: () => 'Every morning, an outfit from your own closet. Weather included.' },
+  { el: '#today-row [data-go="edit"]', line: () => 'Every Sunday: the story of the fit everyone\u2019s talking about, and where to get it.' },
   { line: () => 'That’s me! So, what are we wearing today?', end: true },
 ];
 const tour = { i: 0, timer: null, typer: null, on: false, sound: lsGet('el_tour_sound', true) };
@@ -7729,6 +7883,7 @@ function openTour() {
   guide.innerHTML = `<div class="rig rig-${pick} is-hovering" role="img" aria-label="${who}"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div>`;
   document.getElementById('tour-sound').textContent = tour.sound ? '🔊' : '🔇';
   document.getElementById('tour').classList.add('active');
+  Object.values(sky.els).forEach(f => f.classList.toggle('is-hidden', f.dataset.who === pick));
   tour.on = true;
   track('tour_open');
   tourGo(0, 1);
@@ -7739,6 +7894,7 @@ function endTour(finished) {
   clearTimeout(tour.timer); clearInterval(tour.typer);
   try { ellaAudio.pause(); } catch (e) {}
   document.getElementById('tour').classList.remove('active');
+  Object.values(sky.els).forEach(f => f.classList.remove('is-hidden'));
   lsSet('el_tour_seen', true);
   if (finished) track('tour_done');
 }
@@ -9051,6 +9207,8 @@ function cycleTheme() {
 renderThemePill();
 renderTodayRow();
 renderInstallBanner();
+requestAnimationFrame(() => skyRun(document.getElementById('screen-landing').classList.contains('active')));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sky.w = 0; skyRun(document.getElementById('screen-landing').classList.contains('active')); });
 loadCharacters();
 
 // ══ JARVIS for everyone (concierge.py) ═════════════════════════════════════════════════════════════════════════
