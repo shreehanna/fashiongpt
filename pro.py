@@ -28,6 +28,10 @@ Optional:
   INTL_PRICE_MONTHLY (4.99)  INTL_PRICE_YEARLY (49.99)   shown in the app; must match Dodo
   RAZORPAY_PLAN_MONTHLY / RAZORPAY_PLAN_YEARLY            created automatically if not set
   FREE_LOOKS_PER_DAY (3)  PRO_LOOKS_PER_DAY (50, a fair-use ceiling against scripts)
+  GOOGLE_CALENDAR_CLIENT_ID  turns on "Fill from Google Calendar" in Plan My Day. Use an OAuth client from a
+                           SEPARATE Google Cloud project: reading a calendar is a sensitive scope, so until Google
+                           verifies the app it shows a warning and has a 100-user cap, and using up that cap in the
+                           sign-in project could switch off Google sign-in for everyone.
   OWNER_EMAILS             the owner's Google account(s), comma-separated: everything unlocked, never pays,
                            no daily limits. Kept in Render rather than in the code so it isn't public.
 
@@ -512,7 +516,9 @@ def me_payload():
            'regions': {'in': razorpay_ready(), 'intl': dodo_ready()},
            'signin': signin, 'google_client_id': (env('GOOGLE_CLIENT_ID') or None) if signin else None,
            'prices': PRICES, 'intl_prices': intl_prices(), 'free_per_day': FREE_PER_DAY,
-           'resets_at': next_reset(), 'signed_in': False, 'pro': False, 'looks_left': None}
+           'resets_at': next_reset(), 'signed_in': False, 'pro': False, 'looks_left': None,
+           # Plan My Day's "Fill from Google Calendar": its own OAuth client (see the note at the top), off when unset
+           'calendar_client_id': env('GOOGLE_CALENDAR_CLIENT_ID') or None}
     if not signin:
         return out
     # The owner is recognised from the Google-verified email in the login cookie alone, so it works

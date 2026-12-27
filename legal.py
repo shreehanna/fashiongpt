@@ -120,6 +120,7 @@ PAGES = {
   <li><b>Location:</b> if you allow it, your browser shares your position once; BigDataCloud turns it into your country and city so Ella only shows clothes you can buy and get delivered there. Only the country and city are kept, in your browser; your exact position is never stored or sent to us. You can pick your country by hand instead.</li>
   <li><b>Usage:</b> how many looks you've made today, to apply the daily limit, and app statistics (which features are used and how many people come back), counted against a one-way code, never your name or email.</li>
   <li><b>Payments:</b> handled by Razorpay (in India) or Dodo Payments (outside India). We receive your subscription and payment IDs and their status; we never see or store your card, UPI or bank details. Dodo Payments also receives your billing country to work out local tax.</li>
+  <li><b>Plan My Day and your calendar:</b> only if you tap "Fill from Google Calendar", your browser reads that one day's events from your Google Calendar (read-only) to fill in the form. They don't reach us unless you then tap Plan my day, when the times and titles you kept are sent to {ai} to plan your outfits. We don't store your calendar, and the access is given back to Google as soon as the day is read. "Add to calendar" makes a calendar file from your looks; nothing about it is kept.</li>
   <li><b>Analytics:</b> Google Analytics records anonymous visit statistics.</li>
 </ul>
 <h2>Who processes it for us</h2>

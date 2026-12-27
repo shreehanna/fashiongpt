@@ -234,6 +234,33 @@ def _finished(data, text):
     return look
 
 
+def budget_and_wear(data, budget, price_guide):
+    """The strict budget-tier rule and the Western-or-Indian rule, for a look and for a day plan alike."""
+    indian = bool(data.get('_indian'))
+    wear_line = ("Indian wear, because the user asked for it: dress them in Indian or Indo-western wear that suits the aesthetic."
+                 if indian else
+                 "Western wear. The user did not ask for Indian wear, so even for a wedding, reception, engagement, sangeet, "
+                 "mehendi or haldi: no lehenga, saree, sherwani, kurta, anarkali, sharara, bandhgala or any other Indian garment, "
+                 "and no labels that mainly sell Indian wear.")
+    in_india = str(data.get('country') or '').upper()[:2] == 'IN'
+    local = {'everyday': (', Libas, Biba, W, Global Desi' if indian else ', Westside, Snitch, Max Fashion') if in_india else '',
+             'midrange': (', Label Ritu Kumar, Suta, Kalki Fashion, Tasva' if indian else ', AND, Nicobar, Rare Rabbit, Andamen') if in_india else '',
+             'luxury': (', Sabyasachi, Manish Malhotra, Tarun Tahiliani, Anamika Khanna' if indian else ', Gaurav Gupta, Amit Aggarwal') if in_india else ''}
+    tier_rule = {
+        'everyday': f"EVERYDAY means high-street prices: {TIER_EXAMPLES['everyday']}{local['everyday']} and similar. Every piece, shoes, bag "
+                    f"and jewellery included, must come from an everyday brand and cost about {price_guide}. No midrange labels "
+                    f"(Massimo Dutti, COS, & Other Stories, Coach, Michael Kors, Tommy Hilfiger) and never a designer or luxury "
+                    f"label, not even for one accessory.",
+        'midrange': f"MIDRANGE means contemporary and premium high-street labels: {TIER_EXAMPLES['midrange']}{local['midrange']} and "
+                    f"similar, about {price_guide} a piece. Never a luxury or designer house (Gucci, Prada, Dior, Louis Vuitton, "
+                    f"Chanel), not even for one accessory.",
+        'luxury': f"LUXURY means designer and luxury houses only: {TIER_EXAMPLES['luxury']}{local['luxury']} and similar, about "
+                  f"{price_guide} a piece. Never a high-street or fast-fashion brand (no Zara, H&M, Mango, Uniqlo, Marks & Spencer) "
+                  f"and no midrange labels (Massimo Dutti, COS, Coach, Michael Kors), not even for basics or accessories.",
+    }.get(budget, '')
+    return tier_rule, wear_line
+
+
 _PHOTO_RE = re.compile(r'^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$')
 # "Which piece is it?" in Complete an Outfit: only these (the same list as the app's menu), so nothing else reaches Ella
 ANCHOR_KINDS = {k.lower(): k for k in ["Top", "Shirt", "T-shirt", "Blouse", "Crop top", "Corset", "Bodysuit", "Tank top", "Sweater", "Cardigan", "Hoodie", "Dress", "Jumpsuit", "Co-ord set", "Suit", "Bottom", "Trousers", "Jeans", "Skirt", "Shorts", "Leggings", "Jacket", "Blazer", "Coat", "Waistcoat", "Shrug", "Kurta", "Saree", "Lehenga", "Dupatta", "Sherwani", "Stockings", "Tights", "Socks", "Heels", "Flats", "Sandals", "Sneakers", "Boots", "Loafers", "Mules", "Bag", "Handbag", "Clutch", "Tote", "Backpack", "Necklace", "Earrings", "Bracelet", "Bangles", "Ring", "Toe ring", "Anklet", "Nose ring", "Brooch", "Watch", "Belt", "Scarf", "Hat", "Sunglasses", "Hair accessory", "Tie", "Gloves"]}
@@ -624,28 +651,7 @@ styling_notes should cover: grooming (hair + beard direction), watch/accessory c
     shop_country = country_name or "the shopper's country"
     atlas = atlas_pool(data)
     atlas_tier = TIER_FOR_BUDGET.get(budget, 'affordable')
-    indian = bool(data.get('_indian'))
-    wear_line = ("Indian wear, because the user asked for it: dress them in Indian or Indo-western wear that suits the aesthetic."
-                 if indian else
-                 "Western wear. The user did not ask for Indian wear, so even for a wedding, reception, engagement, sangeet, "
-                 "mehendi or haldi: no lehenga, saree, sherwani, kurta, anarkali, sharara, bandhgala or any other Indian garment, "
-                 "and no labels that mainly sell Indian wear.")
-    in_india = str(data.get('country') or '').upper()[:2] == 'IN'
-    local = {'everyday': (', Libas, Biba, W, Global Desi' if indian else ', Westside, Snitch, Max Fashion') if in_india else '',
-             'midrange': (', Label Ritu Kumar, Suta, Kalki Fashion, Tasva' if indian else ', AND, Nicobar, Rare Rabbit, Andamen') if in_india else '',
-             'luxury': (', Sabyasachi, Manish Malhotra, Tarun Tahiliani, Anamika Khanna' if indian else ', Gaurav Gupta, Amit Aggarwal') if in_india else ''}
-    tier_rule = {
-        'everyday': f"EVERYDAY means high-street prices: {TIER_EXAMPLES['everyday']}{local['everyday']} and similar. Every piece, shoes, bag "
-                    f"and jewellery included, must come from an everyday brand and cost about {price_guide}. No midrange labels "
-                    f"(Massimo Dutti, COS, & Other Stories, Coach, Michael Kors, Tommy Hilfiger) and never a designer or luxury "
-                    f"label, not even for one accessory.",
-        'midrange': f"MIDRANGE means contemporary and premium high-street labels: {TIER_EXAMPLES['midrange']}{local['midrange']} and "
-                    f"similar, about {price_guide} a piece. Never a luxury or designer house (Gucci, Prada, Dior, Louis Vuitton, "
-                    f"Chanel), not even for one accessory.",
-        'luxury': f"LUXURY means designer and luxury houses only: {TIER_EXAMPLES['luxury']}{local['luxury']} and similar, about "
-                  f"{price_guide} a piece. Never a high-street or fast-fashion brand (no Zara, H&M, Mango, Uniqlo, Marks & Spencer) "
-                  f"and no midrange labels (Massimo Dutti, COS, Coach, Michael Kors), not even for basics or accessories.",
-    }.get(budget, '')
+    tier_rule, wear_line = budget_and_wear(data, budget, price_guide)
     atlas_total, atlas_countries = len(ATLAS), len({c for _, c, _, _ in ATLAS})   # always the list's real size
     rule = country_rule(data)
     extra_context = ('\n\n' + rule if rule else '') + (gender_instruction if gender != 'women' else '') + \
@@ -1331,11 +1337,32 @@ Never compromise on either."""
         return jsonify({"error": str(e)}), 500
 
 
+_HHMM = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+
+
+def day_stops(data):
+    """Plan My Day's time slots: [{'time': '08:00' or '', 'what': 'Gym'}], at most 8, in time order."""
+    out = []
+    for st in (data.get('stops') or [])[:8]:
+        if not isinstance(st, dict):
+            continue
+        what = ' '.join(str(st.get('what') or '').split())[:120]
+        t = str(st.get('time') or '').strip()[:5]
+        if what:
+            out.append({'time': t if _HHMM.match(t) else '', 'what': what})
+    return sorted(out, key=lambda st: st['time'] or '99:99')
+
+
 @app.route('/api/plan-day', methods=['POST'])
 def plan_day():
     """Generate 3 coordinated looks for a full day's schedule."""
     data = request.json
-    schedule = data.get('schedule', '')
+    stops = day_stops(data)
+    schedule = ' '.join(str(data.get('schedule') or '').split())[:600] or '; '.join(
+        f"{st['time']} {st['what']}".strip() for st in stops)
+    if not schedule:
+        return jsonify({'error': 'Add at least one thing you have on that day.'}), 400
+    data['schedule'] = schedule
     gender = data.get('gender', 'women')
     budget = data.get('budget', 'everyday')
     currency = data.get('currency', 'INR')
@@ -1368,44 +1395,64 @@ def plan_day():
     style_instruction = f"\nStyle muse: {celebrity}" if celebrity != 'No specific muse' else ''
     if style_profile:
         style_instruction += f"\nUser style profile: {style_profile}"
+    tier_rule, wear_line = budget_and_wear(data, budget, price_guide)
+    stops = day_stops(data)
+    when = ' '.join(str(data.get('day_label') or '').split())[:40]
+    city = ' '.join(str(data.get('city') or '').split())[:60]
+    notes = ' '.join(str(data.get('notes') or '').split())[:300]
+    rng = 'the men’s range' if gender == 'men' else 'the women’s range'
+    if stops:
+        day_lines = '\n'.join(f"{i}. {st['time'] or 'any time'}: {st['what']}" for i, st in enumerate(stops))
+        shape = (f"Plan one look per stop, in time order. When two stops in a row can honestly share one outfit "
+                 f"(gym then a coffee run), give them one look that lists both stops. At most 4 looks.")
+    else:
+        day_lines = f'"{schedule}"'
+        shape = "Create exactly 3 looks, one per key part of the day."
 
-    prompt = f"""You are Ella, a Gossip Girl-coded AI fashion stylist.
+    prompt = f"""You are Ella, a Pinterest-level personal stylist and personal shopper.
 
-The user has a full day ahead and needs outfits that work together — pieces they can mix, layer, or swap for a seamless transition.
+The shopper has a full day ahead and needs outfits that work together: pieces they can mix, layer or swap for seamless changes.
 
-Day schedule: "{schedule}"
+Their day{(' (' + when + ')') if when else ''}{(' in ' + city) if city else ''}:
+{day_lines}{(chr(10) + 'Also: ' + notes) if notes else ''}
 
-Gender: {gender}
-Budget: {budget} ({brands})
-Currency: {currency} (price range: {price_guide}){region_note}
+Gender: {gender} (every piece from {rng})
+Budget tier (strict, for every piece): {tier_rule}
+Western or Indian wear: {wear_line}
+Brands to draw on: {brands}
+Currency: {currency} (about {price_guide} a piece){region_note}
 {style_instruction}
 
-Create exactly 3 looks — one per key part of the day. Looks should share a color story or base pieces for easy transitions (e.g., same trousers styled two ways, a blazer that works for two occasions).
+{shape} Looks share a colour story or base pieces for easy changes (the same trousers styled two ways, one blazer for two stops).
+Never mention a search engine, checking, listings or estimates. Prices are the currency symbol and a number.
 
 Return ONLY valid JSON:
 {{
   "day_title": "a chic title for this day's looks",
   "looks": [
     {{
-      "slot": "time/occasion label (e.g. Morning · Office)",
+      "stops": [0],
+      "start": "08:00",
+      "end": "11:00",
+      "slot": "short label, e.g. Morning · Gym",
       "look_name": "3-5 word look name",
       "ella_note": "one sentence on this look's vibe",
       "items": [
         {{
           "category": "category",
-          "name": "product name",
+          "name": "exact product name",
           "brand": "brand name",
           "store": "website to buy it from in the shopper's country, as a bare domain like zara.com",
-          "price": "price",
+          "price": "price with the currency symbol",
           "description": "one sentence"
         }}
       ],
-      "transition_tip": "one sentence on how to transition FROM this look to the next"
+      "transition_tip": "one sentence on changing FROM this look into the next"
     }}
   ]
 }}
 
-Each look: 4-5 items. The third look has no transition_tip (end of day). Cohesive color story across all three."""
+"stops" are the numbers of the stops this look covers. "start" and "end" are 24-hour HH:MM times: from the stop's time until the next look starts (give the last look about 3 hours). Each look: 4-5 items. The last look has no transition_tip. One cohesive colour story across the day."""
 
     try:
         message = create_unique(client, data, prompt, 3000, kind='day')
@@ -1419,6 +1466,57 @@ Each look: 4-5 items. The third look has no transition_tip (end of day). Cohesiv
         return jsonify({"error": f"Parse error: {str(e)}"}), 500
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+def _ics_text(v, n):
+    v = ' '.join(str(v or '').replace('\r', ' ').split(' '))[:n]
+    return v.replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
+
+
+def _ics_fold(line):
+    """RFC 5545: lines of at most 75 bytes, continued with a leading space."""
+    out, cur = [], b''
+    for ch in line:
+        b = ch.encode('utf-8')
+        if len(cur) + len(b) > 74:
+            out.append(cur.decode('utf-8')); cur = b' '
+        cur += b
+    out.append(cur.decode('utf-8'))
+    return '\r\n'.join(out)
+
+
+@app.route('/api/plan-day/ics')
+def plan_day_ics():
+    """The day's looks as calendar events. Everything is in the link the app made (base64 JSON:
+    {"d": "2026-12-28", "e": [{"t": title, "s": "08:00", "e": "11:00", "n": notes}]}); nothing is stored.
+    Times are local ("floating"), so each event lands at that time wherever the phone is."""
+    import uuid
+    from datetime import datetime, timezone
+    try:
+        raw = str(request.args.get('p') or '')[:12000]
+        doc = json.loads(base64.urlsafe_b64decode(raw + '=' * (-len(raw) % 4)).decode('utf-8'))
+        day = datetime.strptime(str(doc.get('d') or ''), '%Y-%m-%d')
+        events = [e for e in (doc.get('e') or [])[:8] if isinstance(e, dict)]
+    except Exception:
+        return 'That calendar link is broken. Try Add to calendar again.', 400
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//E&L//Plan My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
+    for e in events:
+        s_, e_ = str(e.get('s') or ''), str(e.get('e') or '')
+        if not _HHMM.match(s_):
+            continue
+        if not _HHMM.match(e_) or e_ <= s_:
+            e_ = f"{min(int(s_[:2]) + 2, 23):02d}:{s_[3:]}"
+        lines += ['BEGIN:VEVENT', f'UID:{uuid.uuid4()}@ella-leon', f'DTSTAMP:{stamp}',
+                  f"DTSTART:{day.strftime('%Y%m%d')}T{s_.replace(':', '')}00",
+                  f"DTEND:{day.strftime('%Y%m%d')}T{e_.replace(':', '')}00",
+                  'SUMMARY:' + _ics_text('👗 ' + str(e.get('t') or 'Your look'), 120),
+                  'DESCRIPTION:' + _ics_text(str(e.get('n') or '') + '\n\nStyled by Ella on E&L', 1500),
+                  'END:VEVENT']
+    lines.append('END:VCALENDAR')
+    body = '\r\n'.join(_ics_fold(l) for l in lines) + '\r\n'
+    return app.response_class(body, mimetype='text/calendar', headers={
+        'Content-Disposition': 'attachment; filename="E-and-L-day.ics"', 'Cache-Control': 'no-store'})
 
 
 @app.route('/api/restyle', methods=['POST'])

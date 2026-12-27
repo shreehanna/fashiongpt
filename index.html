@@ -668,6 +668,31 @@ body {
   padding: 28px; max-width: 400px; width: 100%;
   box-shadow: 0 24px 64px rgba(0,0,0,0.2);
 }
+/* Plan My Day: the day as time slots */
+.pd-card { max-width: 460px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.pd-when { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pd-chip { padding: 9px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--fg2);
+  font: 500 13px var(--sans); cursor: pointer; }
+.pd-chip.selected { border-color: var(--accent); color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pd-date { flex: 1; min-width: 130px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card);
+  color: var(--fg); font: 13px var(--sans); }
+.pd-stops { display: flex; flex-direction: column; gap: 8px; }
+.pd-stop { display: grid; grid-template-columns: 128px 1fr 34px; gap: 8px; align-items: center; }
+.pd-stop input { min-width: 0; padding: 11px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--card);
+  color: var(--fg); font: 14px var(--sans); }
+.pd-del { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--fg3); font-size: 15px; cursor: pointer; }
+.pd-del:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.pd-add, .pd-gcal { margin-top: 8px; padding: 9px 0; border: 0; background: none; color: var(--accent); font: 600 13px var(--sans); cursor: pointer; }
+.pd-gcal { margin: 0 0 8px; }
+.pd-msg { margin: 0 0 8px; font-size: 12.5px; color: var(--fg2); }
+/* Plan My Day results */
+.pd-look { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; margin-bottom: 16px; }
+.pd-time { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 4px; }
+.pd-item { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px; background: var(--bg2); border-radius: var(--r); }
+.pd-item a { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+.pd-cal { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.pd-cal a, .pd-when-line { padding: 8px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 12px; color: var(--fg); text-decoration: none; }
+.pd-cal a:hover { border-color: var(--accent); }
 .sc-header {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 20px;
@@ -2811,15 +2836,29 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
      PLAN MY DAY OVERLAY
 ═══════════════════════════════════════════════════════════════ -->
 <div class="overlay" id="plan-day-overlay">
-  <div class="share-card">
+  <div class="share-card pd-card">
     <div class="sc-header">
       <div class="sc-title">📅 Plan My Day</div>
       <button class="sc-close" onclick="closePlanDay()">✕</button>
     </div>
-    <p style="font-size:14px;color:var(--fg2);margin-bottom:16px">Describe your day and Ella will plan 3 coordinated looks that transition seamlessly.</p>
-    <textarea id="plan-day-input" class="quiz-input" style="height:90px;resize:vertical" placeholder="e.g. morning gym, office lunch meeting, rooftop cocktails tonight in Mumbai..."></textarea>
-    <div class="sc-actions" style="margin-top:16px">
-      <button class="btn-primary" style="flex:1" onclick="submitPlanDay()">✦ Plan my day</button>
+    <p style="font-size:14px;color:var(--fg2);margin-bottom:16px">Add what's on, and Ella plans a look for each part of your day, all in one colour story.</p>
+    <div class="quiz-label">When</div>
+    <div class="pd-when">
+      <button type="button" class="pd-chip" data-off="0" onclick="pdPickDay(0)">Today</button>
+      <button type="button" class="pd-chip" data-off="1" onclick="pdPickDay(1)">Tomorrow</button>
+      <input type="date" id="pd-date" class="pd-date" aria-label="Pick a date" onchange="pdPickDate(this.value)" />
+    </div>
+    <div class="quiz-label mt16">Where</div>
+    <input id="pd-city" class="quiz-input" placeholder="City, e.g. Mumbai" />
+    <div class="quiz-label mt16">Your day</div>
+    <button type="button" class="pd-gcal" id="pd-gcal" hidden onclick="pdFromCalendar()">📅 Fill from Google Calendar</button>
+    <div class="pd-msg" id="pd-msg" hidden></div>
+    <div id="pd-stops" class="pd-stops"></div>
+    <button type="button" class="pd-add" onclick="pdAddStop('', '', true)">+ Add something</button>
+    <div class="quiz-label mt16">Anything else? <span style="text-transform:none;letter-spacing:0;color:var(--fg3)">(optional)</span></div>
+    <input id="pd-notes" class="quiz-input" placeholder="e.g. it might rain, I'm cycling, no heels" />
+    <div class="sc-actions" style="margin-top:18px">
+      <button class="btn-primary" style="flex:1;white-space:nowrap;padding-inline:12px" onclick="submitPlanDay()">✦ Plan my day</button>
       <button class="btn-secondary" style="flex:1" onclick="closePlanDay()">Cancel</button>
     </div>
   </div>
@@ -4663,15 +4702,103 @@ async function openRestyleModal(look, newOccasion) {
 }
 
 // ── Plan My Day ──
+// The day as time slots ("08:00 Gym"), for one date and city. Filled by hand, or from Google Calendar if the app has
+// GOOGLE_CALENDAR_CLIENT_ID (read in the browser, one day only, access given straight back; nothing stored).
+const pd = { date: '' };
+const PD_DEFAULTS = [['08:00', 'e.g. Morning gym'], ['13:00', 'e.g. Office lunch meeting'], ['19:30', 'e.g. Rooftop drinks']];
+function pdIso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function pdDayOffset(off) { const d = new Date(); d.setDate(d.getDate() + off); return pdIso(d); }
+function pdLabel(iso) {
+  if (iso === pdDayOffset(0)) return 'Today';
+  if (iso === pdDayOffset(1)) return 'Tomorrow';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
 function openPlanDay() {
+  if (!pd.date || pd.date < pdDayOffset(0)) pdPickDay(0);
+  const box = document.getElementById('pd-stops');
+  if (!box.children.length) PD_DEFAULTS.forEach(([t, hint]) => pdAddStop(t, '', false, hint));
+  const city = document.getElementById('pd-city');
+  if (!city.value) city.value = state.city || '';
+  const cal = !!(ME && ME.calendar_client_id);
+  document.getElementById('pd-gcal').hidden = !cal;
+  if (cal && !(window.google && google.accounts && google.accounts.oauth2)) loadScript('https://accounts.google.com/gsi/client').catch(() => {});
   document.getElementById('plan-day-overlay').classList.add('active');
 }
 function closePlanDay() {
   document.getElementById('plan-day-overlay').classList.remove('active');
 }
+function pdPickDay(off) { pdPickDate(pdDayOffset(off)); }
+function pdPickDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return;
+  pd.date = iso;
+  document.getElementById('pd-date').value = iso;
+  document.getElementById('pd-date').min = pdDayOffset(0);
+  document.querySelectorAll('.pd-chip').forEach(c => c.classList.toggle('selected', pdDayOffset(+c.dataset.off) === iso));
+}
+function pdAddStop(time, what, focus, hint) {
+  const row = document.createElement('div');
+  row.className = 'pd-stop';
+  row.innerHTML = `<input type="time" class="pd-t" aria-label="Time"><input class="pd-w" maxlength="120" aria-label="What's on" placeholder="${esc(hint || 'What\u2019s on? e.g. Coffee with friends')}"><button type="button" class="pd-del" aria-label="Remove">✕</button>`;
+  row.querySelector('.pd-t').value = time || '';
+  row.querySelector('.pd-w').value = what || '';
+  row.querySelector('.pd-del').onclick = () => row.remove();
+  document.getElementById('pd-stops').appendChild(row);
+  if (focus) row.querySelector('.pd-w').focus();
+  return row;
+}
+function pdStops() {
+  return [...document.querySelectorAll('#pd-stops .pd-stop')]
+    .map(r => ({ time: r.querySelector('.pd-t').value || '', what: r.querySelector('.pd-w').value.trim() }))
+    .filter(s => s.what)
+    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+}
+function pdMsg(text) { const m = document.getElementById('pd-msg'); m.textContent = text || ''; m.hidden = !text; }
+// Google Calendar: needs a tap (Google's sign-in window), so the library is loaded when the popup opens
+function pdFromCalendar() {
+  if (!ME || !ME.calendar_client_id) return;
+  if (!(window.google && google.accounts && google.accounts.oauth2)) {
+    pdMsg('Connecting to Google… tap again in a second.');
+    loadScript('https://accounts.google.com/gsi/client').catch(() => pdMsg("Google didn't load. Add your day by hand."));
+    return;
+  }
+  pdMsg('Waiting for Google…');
+  const day = pd.date || pdDayOffset(0);
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: ME.calendar_client_id,
+    scope: 'https://www.googleapis.com/auth/calendar.events.readonly',   // read-only, events only
+    callback: async (r) => {
+      if (!r || !r.access_token) { pdMsg('No problem: add your day by hand.'); return; }
+      const [y, m, d] = day.split('-').map(Number);
+      const q = new URLSearchParams({ timeMin: new Date(y, m - 1, d).toISOString(), timeMax: new Date(y, m - 1, d + 1).toISOString(),
+                                      singleEvents: 'true', orderBy: 'startTime', maxResults: '20', fields: 'items(summary,start,status)' });
+      let items = [];
+      try {
+        const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?' + q, { headers: { Authorization: 'Bearer ' + r.access_token } });
+        if (!res.ok) throw new Error('read');
+        items = ((await res.json()).items || []).filter(e => e.status !== 'cancelled' && e.summary);
+      } catch (e) { pdMsg("Couldn't read your calendar. Add your day by hand."); return; }
+      finally { try { google.accounts.oauth2.revoke(r.access_token, () => {}); } catch (e) {} }   // read once, then hand it back
+      if (!items.length) { pdMsg(`Nothing on your Google Calendar for ${pdLabel(day).toLowerCase()}. Add your plans below.`); return; }
+      document.querySelectorAll('#pd-stops .pd-stop').forEach(row => { if (!row.querySelector('.pd-w').value.trim()) row.remove(); });
+      items.slice(0, 8).forEach(e => {
+        const at = e.start && e.start.dateTime ? new Date(e.start.dateTime) : null;
+        pdAddStop(at ? `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` : '', String(e.summary).slice(0, 120));
+      });
+      const box = document.getElementById('pd-stops');   // one list, in time order
+      [...box.children].sort((a, b) => (a.querySelector('.pd-t').value || '99:99').localeCompare(b.querySelector('.pd-t').value || '99:99')).forEach(r => box.appendChild(r));
+      pdMsg(`Added ${Math.min(items.length, 8)} from your calendar. Remove anything you'd rather Ella didn't see. Nothing is saved.`);
+    },
+    error_callback: () => pdMsg('No problem: add your day by hand.'),
+  });
+  client.requestAccessToken({ prompt: '' });
+}
 async function submitPlanDay() {
-  const schedule = document.getElementById('plan-day-input').value.trim();
-  if (!schedule) { alert('Describe your day first!'); return; }
+  const stops = pdStops();
+  if (!stops.length) { pdMsg('Add at least one thing you have on.'); return; }
+  const date = pd.date || pdDayOffset(0);
+  const city = document.getElementById('pd-city').value.trim();
+  const notes = document.getElementById('pd-notes').value.trim();
   closePlanDay();
   document.getElementById('gen-message').textContent = 'Planning your full-day looks…';
   goTo('screen-generating');
@@ -4680,7 +4807,8 @@ async function submitPlanDay() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        schedule,
+        stops, date, day_label: pdLabel(date), city, notes,
+        country: (state.region && state.region.code) || '',
         gender: state.gender,
         budget: state.budget,
         currency: state.currency,
@@ -4690,13 +4818,44 @@ async function submitPlanDay() {
     });
     if (!res.ok) throw await lookError(res);      // out of free looks: the Pro page, not "a snag"
     const data = await res.json();
+    data._date = date; data._stops = stops; data._city = city;
     renderPlanDay(data);
     goTo('screen-plan-day-results');
     spawnSparkles();
   } catch(err) {
     goTo('screen-landing');
-    if (!err.limit) alert('Ella hit a snag — try again!');
+    if (!err.limit) alert(err.friendly || 'Ella hit a snag — try again!');
   }
+}
+// When each look is worn: Ella's times, else its stop's time, else morning / lunch / evening; ends when the next starts
+function pdTimes(data) {
+  const ok = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
+  const looks = data.looks || [], stops = data._stops || [];
+  const starts = looks.map((l, i) => ok(l.start) ? l.start
+    : (Array.isArray(l.stops) && stops[l.stops[0]] && ok(stops[l.stops[0]].time)) ? stops[l.stops[0]].time
+    : ['09:00', '13:00', '19:00', '21:00'][i] || '19:00');
+  return looks.map((l, i) => {
+    let end = ok(l.end) && l.end > starts[i] ? l.end : (starts[i + 1] && starts[i + 1] > starts[i] ? starts[i + 1] : '');
+    if (!end) { const h = Math.min(+starts[i].slice(0, 2) + 3, 23); end = `${String(h).padStart(2, '0')}:${h === 23 ? '59' : starts[i].slice(3)}`; }
+    return { start: starts[i], end };
+  });
+}
+function pdNotes(look) {
+  const wear = (look.items || []).map(it => `• ${it.category || ''}: ${it.name || ''}${it.brand ? ' (' + it.brand + ')' : ''}`).join('\n');
+  return [look.ella_note || '', wear ? 'Wear:\n' + wear : '', look.transition_tip ? 'Then: ' + look.transition_tip : ''].filter(Boolean).join('\n\n');
+}
+function b64url(str) {
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function pdIcsUrl(date, events) {   // an .ics file any calendar opens: Apple, Outlook, Google
+  return '/api/plan-day/ics?p=' + b64url(JSON.stringify({ d: date, e: events.map(e => ({ t: e.title, s: e.start, e: e.end, n: e.notes.slice(0, 1400) })) }));
+}
+function pdGoogleUrl(date, e) {     // Google Calendar's own "add event" page, filled in
+  const d = date.replace(/-/g, '');
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: '👗 ' + e.title,
+    dates: `${d}T${e.start.replace(':', '')}00/${d}T${e.end.replace(':', '')}00`, details: e.notes.slice(0, 1400) + '\n\nStyled by Ella on E&L' });
 }
 function buildQuizContext() {
   let ctx = '';
@@ -4711,24 +4870,37 @@ function renderPlanDay(data) {
   if (title) title.textContent = data.day_title || 'Your Day';
   const container = document.getElementById('plan-day-looks');
   if (!container) return;
-  container.innerHTML = (data.looks || []).map((look, i) => `
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;margin-bottom:16px">
-      <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--fg3);margin-bottom:4px">${look.slot || `Look ${i+1}`}</div>
-      <div style="font-family:var(--serif);font-size:22px;font-weight:400;color:var(--fg);margin-bottom:8px">${look.look_name}</div>
-      <div style="font-size:13px;color:var(--fg2);font-style:italic;margin-bottom:16px">${look.ella_note || ''}</div>
+  const date = data._date || pdDayOffset(0);
+  const times = pdTimes(data);
+  const events = (data.looks || []).map((look, i) => ({ title: look.look_name || `Look ${i + 1}`, start: times[i].start, end: times[i].end, notes: pdNotes(look) }));
+  const all = events.length > 1
+    ? `<div class="pd-cal" style="justify-content:center;margin:0 0 20px"><a href="${esc(pdIcsUrl(date, events))}">📅 Add the whole day to my calendar</a></div>` : '';
+  container.innerHTML = `<div style="display:flex;justify-content:center;margin:-8px 0 12px"><span class="pd-when-line">${esc(pdLabel(date))}${data._city ? ' · ' + esc(data._city) : ''}</span></div>` + all +
+    (data.looks || []).map((look, i) => `
+    <div class="pd-look">
+      <div class="pd-time">${esc(times[i].start)}–${esc(times[i].end)} · ${esc(look.slot || `Look ${i + 1}`)}</div>
+      <div style="font-family:var(--serif);font-size:22px;font-weight:400;color:var(--fg);margin-bottom:8px">${esc(look.look_name)}</div>
+      <div style="font-size:13px;color:var(--fg2);font-style:italic;margin-bottom:16px">${esc(cleanShopperText(look.ella_note || ''))}</div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${(look.items || []).map(item => `
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:10px;background:var(--bg2);border-radius:var(--r)">
-            <div>
-              <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--fg3)">${item.category}</div>
-              <div style="font-family:var(--serif);font-size:16px">${item.name}</div>
-              <div style="font-size:12px;color:var(--fg2)">${item.brand}</div>
+          <div class="pd-item">
+            <div style="min-width:0">
+              <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--fg3)">${esc(item.category)}</div>
+              <div style="font-family:var(--serif);font-size:16px">${esc(item.name)}</div>
+              <div style="font-size:12px;color:var(--fg2)">${esc(item.brand)}</div>
             </div>
-            <div style="font-size:13px;font-weight:500;color:var(--accent);flex-shrink:0;margin-left:12px">${item.price}</div>
+            <div style="flex-shrink:0;text-align:right">
+              <div style="font-size:13px;font-weight:500;color:var(--accent)">${esc(plainPrice(item.price))}</div>
+              <a href="${esc(buildShopUrl(item.brand || '', item.name || ''))}" target="_blank" rel="noopener">Find it ↗</a>
+            </div>
           </div>
         `).join('')}
       </div>
-      ${look.transition_tip ? `<div style="margin-top:12px;padding:10px 14px;background:var(--bg2);border-left:3px solid var(--accent);border-radius:var(--r);font-size:12px;color:var(--fg2)">💡 ${look.transition_tip}</div>` : ''}
+      ${look.transition_tip ? `<div style="margin-top:12px;padding:10px 14px;background:var(--bg2);border-left:3px solid var(--accent);border-radius:var(--r);font-size:12px;color:var(--fg2)">💡 ${esc(look.transition_tip)}</div>` : ''}
+      <div class="pd-cal">
+        <a href="${esc(pdGoogleUrl(date, events[i]))}" target="_blank" rel="noopener">+ Google Calendar</a>
+        <a href="${esc(pdIcsUrl(date, [events[i]]))}">+ Apple / Outlook</a>
+      </div>
     </div>
   `).join('');
 }
