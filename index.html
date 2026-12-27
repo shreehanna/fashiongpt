@@ -1385,7 +1385,7 @@ body::after {
 .btn-primary[disabled], .btn-secondary[disabled] { opacity: .5; cursor: default; }
 
 /* Front page: every feature as a tile, then the two tiny ones (Today's fit, Sunday Edit) */
-.feat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px auto 0; max-width: 480px; }
+.feat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 8px auto 0; max-width: 440px; }
 .today-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px auto 4px; max-width: 480px; }
 .feat-tile, .today-tile {
   position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 9px; row-gap: 3px;
@@ -1395,21 +1395,39 @@ body::after {
   transition: border-color .18s, transform .18s; min-width: 0;
 }
 .feat-tile:hover, .today-tile:hover { border-color: var(--ink); transform: translateY(-1px); }
+.feat-tile { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 66px; padding: 12px 16px; column-gap: 12px; }
+.feat-tile::after { content: "›"; grid-row: 1 / 3; grid-column: 3; font: 300 26px/1 var(--serif); color: var(--gold-ink); }
 .feat-tile .tt-name { line-height: 1.3; }
+.feat-tile.is-star { background: var(--ink); color: #F7F0E3; border-color: var(--ink); }
+.feat-tile.is-star .tt-sub, .feat-tile.is-star::after { color: #E3C88F; }
+/* the two tiny corners: What can E&L do? under the theme button, Sunday Edit under Get Pro */
+.corner { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+.corner-l { left: 0; align-items: flex-start; }
+.corner-r { right: 0; align-items: flex-end; }
+.corner .theme-pill, .corner .pro-pill { position: static; }
+.corner-pill {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; min-height: 26px;
+  font: 500 9.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink);
+  background: rgba(251,246,236,0.72); border: 1px solid rgba(154,116,51,0.55); border-radius: 999px; padding: 4px 10px;
+  text-shadow: none; transition: background .2s, color .2s;
+}
+.corner-pill:hover { background: var(--ink); color: #F7F0E3; }
+.corner-pill .tt-dot { top: -2px; right: -1px; width: 7px; height: 7px; }
+#screen-landing .is-carried { visibility: hidden; }
+#screen-who .section-head { text-align: center; margin-bottom: 18px; }
+#screen-who .landing-who { margin-bottom: 14px; }
+.who-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; margin: 18px auto 0; }
+.who-actions > button { justify-content: center; text-align: center; }
+#screen-who .landing-who, #screen-who .where-note { text-align: center; }
 .feat-tile .tt-sub { white-space: normal; line-height: 1.2; }
 .today-tile { min-height: 52px; padding: 8px 12px; column-gap: 8px; row-gap: 1px; box-shadow: 0 4px 12px rgba(60,40,15,0.08); }
 .today-tile .tt-ico { font-size: 17px; width: 24px; }
 .today-tile .tt-name { font-size: 10.5px; }
 .today-tile .tt-sub { font-size: 13px; }
 .feat-tile.is-carried, .today-tile.is-carried, .landing-actions .is-carried { visibility: hidden; }
-@media (min-width: 760px) {
-  #screen-landing .landing-inner { max-width: 720px; }
-  .feat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 720px; gap: 12px; }
-  .today-row { max-width: 480px; }
-}
 
 /* the welcome: Ella and Léon fly around the name, behind the words */
-.welcome { position: relative; padding: 30px 0 2px; }
+.welcome { position: relative; padding: 42px 0 2px; }
 .welcome > .landing-eyebrow, .welcome > .landing-title, .welcome > .landing-sub { position: relative; z-index: 1; pointer-events: none; }   /* taps go through to Ella and Léon */
 .welcome .landing-sub { margin: 0 auto 22px; }
 .sky { position: absolute; inset: -36px -6px -4px; pointer-events: none; }
@@ -1949,6 +1967,10 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 [data-theme="dark"] .sky-fairy { filter: drop-shadow(0 0 16px rgba(210,174,106,0.32)) drop-shadow(0 6px 16px rgba(0,0,0,0.55)); }
 [data-theme="dark"] .feat-tile, [data-theme="dark"] .today-tile { border-color: rgba(210,174,106,0.42); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
 [data-theme="dark"] .feat-tile:hover, [data-theme="dark"] .today-tile:hover { border-color: var(--gold-fill); }
+[data-theme="dark"] .feat-tile.is-star { background: var(--gold-fill); border-color: var(--gold-fill); color: var(--on-gold); }
+[data-theme="dark"] .feat-tile.is-star .tt-sub, [data-theme="dark"] .feat-tile.is-star::after { color: #5E4517; }
+[data-theme="dark"] .corner-pill { background: rgba(30,24,18,0.75); color: var(--fg); border-color: rgba(210,174,106,0.5); }
+[data-theme="dark"] .corner-pill:hover { background: var(--gold-fill); color: var(--on-gold); }
 [data-theme="dark"] .section-title em { color: var(--gold-ink); }
 
 /* buttons and anything "selected": gold with dark ink, the night version of black tie */
@@ -2014,8 +2036,14 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 ═══════════════════════════════════════════════════════════════ -->
 <div id="stylist-stage" hidden></div>
 <div id="screen-landing" class="screen active">
-  <button class="theme-pill" id="theme-pill" type="button" onclick="cycleTheme()" aria-label="Theme">◐ Auto</button>
-  <button class="pro-pill" onclick="openPaywall('browse')">✦ Get Pro</button>
+  <div class="corner corner-l">
+    <button class="theme-pill" id="theme-pill" type="button" onclick="cycleTheme()" aria-label="Theme">◐ Auto</button>
+    <button class="corner-pill" id="can-btn" type="button" onclick="openTour()" aria-haspopup="dialog">✨ What can E&amp;L do?</button>
+  </div>
+  <div class="corner corner-r">
+    <button class="pro-pill" onclick="openPaywall('browse')">✦ Get Pro</button>
+    <button class="corner-pill" type="button" data-go="edit" onclick="carryInto(this, openEdit)">✦ Sunday Edit<i class="tt-dot" id="tt-edit-dot" hidden></i></button>
+  </div>
   <div class="landing-inner">
     <div class="welcome" id="welcome">
       <div class="sky" id="landing-sky" aria-hidden="true"></div>
@@ -2023,50 +2051,20 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
       <h1 class="landing-title">E<em>&amp;</em>L</h1>
       <p class="landing-sub" id="landing-sub-text">Spotted: you, in the best look in the room. Courtesy of Ella and Léon.</p>
     </div>
-
-    <div class="stylist-toggle" role="radiogroup" aria-label="Your stylist">
-      <span class="st-label">Your stylist</span>
-      <button class="st-btn on" id="st-ella" type="button" role="radio" aria-checked="true" onclick="chooseStylist('ella')">Ella</button>
-      <span class="st-or" aria-hidden="true">or</span>
-      <button class="st-btn" id="st-leon" type="button" role="radio" aria-checked="false" onclick="chooseStylist('leon')">Léon</button>
-    </div>
-
-    <div class="landing-who">
-      <div class="who-label" id="who-label">Who are we styling?</div>
-      <div class="who-row" role="radiogroup" aria-labelledby="who-label">
-        <button class="gender-btn selected" id="gender-women" role="radio" aria-checked="true" onclick="selectGender('women')"><span class="gb-icon">👗</span>Women</button>
-        <button class="gender-btn" id="gender-men" role="radio" aria-checked="false" onclick="selectGender('men')"><span class="gb-icon">🧥</span>Men</button>
-        <button class="gender-btn" id="gender-couple" role="radio" aria-checked="false" onclick="selectGender('couple')"><span class="gb-icon">👫</span>Couple</button>
-      </div>
-      <label class="where-pill" for="region-select">
-        <span aria-hidden="true">📍</span><span class="where-text">Shopping in</span>
-        <select id="region-select" onchange="onRegionPick(this.value)" aria-label="Country you're shopping from"></select>
-      </label>
-      <div class="where-note" id="where-note" hidden></div>
-    </div>
-
-    <div class="landing-actions">
-      <button class="btn-primary" id="start-btn" data-go="style" onclick="carryInto(this, goToQuiz)">Let Ella style me ✦</button>
-      <button class="btn-secondary" data-go="looks" onclick="carryInto(this, goToGallery)">My Looks</button>
-    </div>
-    <button class="can-btn" id="can-btn" type="button" onclick="openTour()" aria-haspopup="dialog">✨ What can Ella do?</button>
     <div class="tour-invite" id="tour-invite" hidden>
       <button class="ti-go" type="button" onclick="openTour()">👋 New here? Let me show you around · 1 min</button>
       <button class="ti-x" type="button" onclick="dismissTourInvite()" aria-label="Not now">✕</button>
     </div>
-    <div class="looks-meter" id="looks-meter" aria-live="polite"></div>
 
     <div class="feat-grid" id="feat-grid">
-      <button class="feat-tile" type="button" data-go="wedding" onclick="carryInto(this, openWedding)"><span class="tt-ico" aria-hidden="true">💍</span><span class="tt-name">Weddings</span><span class="tt-sub" id="tt-wed">Every function</span></button>
-      <button class="feat-tile" type="button" data-go="shop" onclick="carryInto(this, () => openOwnLook('find'))"><span class="tt-ico" aria-hidden="true">🔎</span><span class="tt-name">Shop any outfit</span><span class="tt-sub">Insta link or photo</span></button>
+      <button class="feat-tile is-star" type="button" id="start-btn" data-go="style" onclick="carryInto(this, startStyling)"><span class="tt-ico" aria-hidden="true">✦</span><span class="tt-name" id="start-name">Let Ella style me</span><span class="tt-sub">A full look, head to toe</span></button>
+      <button class="feat-tile" type="button" data-go="wedding" onclick="carryInto(this, () => whoFirst(openWedding))"><span class="tt-ico" aria-hidden="true">💍</span><span class="tt-name">Weddings</span><span class="tt-sub" id="tt-wed">Every function</span></button>
+      <button class="feat-tile" type="button" data-go="shop" onclick="carryInto(this, () => whoFirst(() => openOwnLook('find')))"><span class="tt-ico" aria-hidden="true">🔎</span><span class="tt-name">Shop any outfit</span><span class="tt-sub">Insta link or photo</span></button>
       <button class="feat-tile" type="button" data-go="closet" onclick="carryInto(this, openClosetShortcut)"><span class="tt-ico" aria-hidden="true">🧺</span><span class="tt-name">My Closet</span><span class="tt-sub">Style what you own</span></button>
-      <button class="feat-tile" type="button" data-go="plan" onclick="carryInto(this, openPlanDay)"><span class="tt-ico" aria-hidden="true">📅</span><span class="tt-name">Plan My Day</span><span class="tt-sub">Every stop, sorted</span></button>
-      <button class="feat-tile" type="button" data-go="dupe" onclick="carryInto(this, openDupeLook)"><span class="tt-ico" aria-hidden="true">🪞</span><span class="tt-name">Dupe a Look</span><span class="tt-sub">The look for less</span></button>
-      <button class="feat-tile" type="button" data-go="complete" onclick="carryInto(this, openCompleteLook)"><span class="tt-ico" aria-hidden="true">✨</span><span class="tt-name">Complete an Outfit</span><span class="tt-sub">From one piece</span></button>
-    </div>
-    <div class="today-row" id="today-row">
-      <button class="today-tile" type="button" data-go="daily" onclick="carryInto(this, openDaily)"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-name">Today's fit</span><span class="tt-sub" id="tt-daily">From your own closet</span></button>
-      <button class="today-tile" type="button" data-go="edit" onclick="carryInto(this, openEdit)"><span class="tt-ico" aria-hidden="true">✦</span><span class="tt-name">Sunday Edit</span><span class="tt-sub">The story of the fit</span><i class="tt-dot" id="tt-edit-dot" hidden></i></button>
+      <button class="feat-tile" type="button" data-go="plan" onclick="carryInto(this, () => whoFirst(openPlanDay))"><span class="tt-ico" aria-hidden="true">📅</span><span class="tt-name">Plan My Day</span><span class="tt-sub">Every stop, sorted</span></button>
+      <button class="feat-tile" type="button" data-go="dupe" onclick="carryInto(this, () => whoFirst(openDupeLook))"><span class="tt-ico" aria-hidden="true">🪞</span><span class="tt-name">Dupe a Look</span><span class="tt-sub">The look for less</span></button>
+      <button class="feat-tile" type="button" data-go="complete" onclick="carryInto(this, () => whoFirst(openCompleteLook))"><span class="tt-ico" aria-hidden="true">✨</span><span class="tt-name">Complete an Outfit</span><span class="tt-sub">From one piece</span></button>
+      <button class="feat-tile" type="button" data-go="daily" onclick="carryInto(this, () => whoFirst(openDaily))"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-name">Today's fit</span><span class="tt-sub" id="tt-daily">From your own closet</span></button>
     </div>
     <div class="install-banner" id="install-banner" hidden></div>
     <button class="get-app" id="get-app" type="button" onclick="installApp()" hidden>📲 Get the E&amp;L app</button>
@@ -2083,10 +2081,44 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════
+     WHO ARE WE STYLING: the step after the front page
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-who" class="screen" style="max-width:520px;width:100%;margin-inline:auto;">
+  <button class="nav-back" onclick="goToLanding()">← Back</button>
+  <div class="section-head">
+    <div class="step-label">Before we start</div>
+    <h2 class="section-title" id="who-title">Who are we <em>styling?</em></h2>
+  </div>
+  <div class="stylist-toggle" role="radiogroup" aria-label="Your stylist">
+    <span class="st-label">Your stylist</span>
+    <button class="st-btn on" id="st-ella" type="button" role="radio" aria-checked="true" onclick="chooseStylist('ella')">Ella</button>
+    <span class="st-or" aria-hidden="true">or</span>
+    <button class="st-btn" id="st-leon" type="button" role="radio" aria-checked="false" onclick="chooseStylist('leon')">Léon</button>
+  </div>
+  <div class="landing-who">
+    <div class="who-row" role="radiogroup" aria-labelledby="who-title">
+      <button class="gender-btn selected" id="gender-women" role="radio" aria-checked="true" onclick="selectGender('women')"><span class="gb-icon">👗</span>Women</button>
+      <button class="gender-btn" id="gender-men" role="radio" aria-checked="false" onclick="selectGender('men')"><span class="gb-icon">🧥</span>Men</button>
+      <button class="gender-btn" id="gender-couple" role="radio" aria-checked="false" onclick="selectGender('couple')"><span class="gb-icon">👫</span>Couple</button>
+    </div>
+    <label class="where-pill" for="region-select">
+      <span aria-hidden="true">📍</span><span class="where-text">Shopping in</span>
+      <select id="region-select" onchange="onRegionPick(this.value)" aria-label="Country you're shopping from"></select>
+    </label>
+    <div class="where-note" id="where-note" hidden></div>
+  </div>
+  <div class="looks-meter" id="looks-meter" aria-live="polite"></div>
+  <div class="who-actions">
+    <button class="btn-primary w100" id="who-go" type="button" onclick="whoContinue()">Continue →</button>
+    <button class="btn-secondary w100" type="button" onclick="goToGallery()">My Looks</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
      STYLE QUIZ SCREEN
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-quiz" class="screen" style="max-width:560px;width:100%;margin-inline:auto;">
-  <button class="nav-back" onclick="goToLanding()">← Back</button>
+  <button class="nav-back" onclick="goTo('screen-who')">← Back</button>
   <div class="progress-bar"><div class="progress-fill" style="width:16%"></div></div>
   <div class="ella-badge"><span class="ella-dot"></span> Ella is learning your style</div>
   <div class="section-head">
@@ -2482,7 +2514,7 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
   <div id="main-gallery-grid" class="gallery-grid"></div>
   <div id="shared-fits" style="width:100%;margin-top:28px" hidden></div>
   <div style="text-align:center;margin-top:32px">
-    <button class="btn-primary" onclick="goToQuiz()">✦ New Look</button>
+    <button class="btn-primary" onclick="whoFirst(goToQuiz)">✦ New Look</button>
   </div>
 </div>
 
@@ -2999,7 +3031,7 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
   </div>
   <div id="plan-day-looks"></div>
   <div style="text-align:center;margin-top:24px">
-    <button class="btn-primary" onclick="goToQuiz()">✦ Style a single look</button>
+    <button class="btn-primary" onclick="whoFirst(goToQuiz)">✦ Style a single look</button>
   </div>
 </div>
 
@@ -3237,7 +3269,7 @@ function goTo(screenId) {
   window.scrollTo(0, 0);
   endFlight();
   try { skyRun(screenId === 'screen-landing'); } catch (e) {}
-  if (screenId === 'screen-landing') updateLooksMeter();
+  if (screenId === 'screen-landing' || screenId === 'screen-who') updateLooksMeter();
   if (screenId === 'screen-generating') {
     const leon = activeStylist === 'leon';
     document.getElementById('gen-rig-ella').hidden = leon;
@@ -3248,6 +3280,18 @@ function goTo(screenId) {
   }
 }
 function goToLanding() { goTo('screen-landing'); }
+// After the front page: who we're styling, where they shop, which stylist. Always asked before a styling
+// session; for every other feature only the first time (then remembered, and changeable here any time).
+let whoNext = null;
+function openWho(next) { whoNext = next || null; goTo('screen-who'); }
+function startStyling() { openWho(goToQuiz); }
+function whoFirst(fn) { if (lsGet('el_who_done', false)) return fn(); openWho(fn); }
+function whoContinue() {
+  lsSet('el_who_done', true);
+  const next = whoNext || goToQuiz;
+  whoNext = null;
+  next();
+}
 function goToQuiz() { goTo('screen-quiz'); }
 function goToOccasion() { goTo('screen-occasion'); }
 function backFromOccasion() {
@@ -5590,9 +5634,8 @@ function chooseStylist(name) {
   }
   window._activeStylist = name;
   const who = name === 'ella' ? 'Ella' : 'Léon';
-  document.getElementById('start-btn').textContent = `Let ${who} style me ✦`;
-  const can = document.getElementById('can-btn');
-  if (can) can.textContent = `✨ What can ${who} do?`;
+  const sn = document.getElementById('start-name');
+  if (sn) sn.textContent = `Let ${who} style me`;
   document.getElementById('final-style-btn').textContent = `✦ Let ${who} style me`;
   skyGreet(name);
 }
@@ -7855,15 +7898,14 @@ function reelLook(it) {
 const TOUR = [
   { line: who => `Hey, I'm ${who}! Let me show you around. Under a minute, promise.` },
   { el: '#start-btn', line: () => 'Tap here, tell me the plan, and I’ll style you. Even like your favourite celeb.' },
-  { el: '#screen-landing [data-go="looks"]', line: () => 'Everything you save lives here. Share a look and let your friends vote.' },
   { el: '#feat-grid [data-go="wedding"]', line: () => 'Wedding season? Every function sorted, and no repeats.' },
   { el: '#feat-grid [data-go="shop"]', line: () => 'Saw a fit on Insta? Send me the link and I’ll find every piece.' },
   { el: '#feat-grid [data-go="closet"]', line: () => 'Add your own clothes and I’ll style what you already have.' },
   { el: '#feat-grid [data-go="plan"]', line: () => 'Busy day? Tell me the plan and I’ll dress you for every stop.' },
   { el: '#feat-grid [data-go="dupe"]', line: () => 'Love a look but not the price? I’ll find it for less.' },
   { el: '#feat-grid [data-go="complete"]', line: () => 'Got one piece you love? Show me, and I’ll build the outfit around it.' },
-  { el: '#today-row [data-go="daily"]', line: () => 'Every morning, an outfit from your own closet. Weather included.' },
-  { el: '#today-row [data-go="edit"]', line: () => 'Every Sunday: the story of the fit everyone\u2019s talking about, and where to get it.' },
+  { el: '#feat-grid [data-go="daily"]', line: () => 'Every morning, an outfit from your own closet. Weather included.' },
+  { el: '#screen-landing [data-go="edit"]', line: () => 'Every Sunday: the story of the fit everyone\u2019s talking about, and where to get it.' },
   { line: () => 'That’s me! So, what are we wearing today?', end: true },
 ];
 const tour = { i: 0, timer: null, typer: null, on: false, sound: lsGet('el_tour_sound', true) };
@@ -7932,7 +7974,7 @@ async function tourGo(i, dir) {
   if (st.end) {
     const row = document.createElement('div'); row.className = 'row';
     const go = document.createElement('button'); go.type = 'button'; go.className = 'btn-primary'; go.textContent = `Style me, ${stylistName()} ✦`;
-    go.onclick = () => { endTour(true); goToQuiz(); };
+    go.onclick = () => { endTour(true); startStyling(); };
     const all = document.createElement('button'); all.type = 'button'; all.className = 'btn-secondary'; all.textContent = 'See everything';
     all.onclick = () => { endTour(true); openAbilities(); };
     row.append(go, all); tryBox.appendChild(row);
@@ -8019,8 +8061,8 @@ setTimeout(() => {
 // Add a feature here and it shows up on the sheet.
 const ABILITIES = [
   ['Get dressed', [
-    ['✦', 'Style me', 'A full look for any occasion: real pieces you can buy, in your budget and your country.', 'Start', () => goToQuiz()],
-    ['👑', 'Dress like your muse', 'Pick a celebrity and Ella recreates outfits they\u2019ve actually worn, piece by piece.', 'Pick a muse', () => goToQuiz()],
+    ['✦', 'Style me', 'A full look for any occasion: real pieces you can buy, in your budget and your country.', 'Start', () => whoFirst(goToQuiz)],
+    ['👑', 'Dress like your muse', 'Pick a celebrity and Ella recreates outfits they\u2019ve actually worn, piece by piece.', 'Pick a muse', () => whoFirst(goToQuiz)],
     ['☀️', 'Today\u2019s fit', 'Every morning, an outfit from your own closet for your plans and the weather.', 'Today', () => openDaily()],
     ['🧺', 'Your closet', 'Snap your clothes. Ella names each piece and styles what you already own.', 'Open', () => openClosetShortcut()],
     ['🧩', 'Complete an outfit', 'Tell her one piece you have, and she builds the rest of the look around it.', 'Try it', () => openCompleteLook()],
