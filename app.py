@@ -480,6 +480,18 @@ def look_response(data, prompt, max_tokens, image_url=None):
 def index():
     return send_from_directory('.', 'index.html')
 
+
+# The page's two backgrounds (moonlit castle): portrait for phones, landscape for wider screens. Only these two
+# names are served from art/, and they're cached for a month (the page asks for ?v=N, so a new picture gets a new N).
+ART = {'bg-portrait.webp', 'bg-landscape.webp'}
+
+
+@app.route('/art/<name>')
+def art(name):
+    if name not in ART:
+        return ('', 404)
+    return send_from_directory('art', name, max_age=60 * 60 * 24 * 30)
+
 @app.route('/api/outfit', methods=['POST'])
 def get_outfit():
     data = request.json

@@ -366,7 +366,7 @@ def cron_tick():
 # ── Home Screen app ───────────────────────────────────────────────────────────
 MANIFEST = {
     'name': 'E&L · Ella & Léon', 'short_name': 'E&L', 'id': '/', 'start_url': '/?source=homescreen', 'scope': '/',
-    'display': 'standalone', 'background_color': '#F7F0E3', 'theme_color': '#1E1712',
+    'display': 'standalone', 'background_color': '#E6DCF5', 'theme_color': '#23163A',
     'description': 'Two AI stylists. Your fit for today, every look for every occasion.',
     'icons': [{'src': '/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
               {'src': '/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
