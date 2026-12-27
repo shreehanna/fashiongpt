@@ -1171,7 +1171,7 @@ body::after {
 
 .stylist-name { font-size: 32px; font-weight: 400; color: var(--ink); }
 .speech {
-  font-size: 26px; font-weight: 400; color: rgb(var(--mist));
+  font-size: 26px; font-weight: 400; color: var(--on-ink);
   background: rgba(var(--deep),0.92); border-color: rgba(var(--metal-fill),0.8);
   box-shadow: 0 10px 30px rgba(var(--deep),0.3);
 }
@@ -1333,7 +1333,7 @@ body::after {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 250;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: min(520px, calc(100% - 32px));
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
-  padding: 10px 8px 10px 14px; border-radius: 14px; background: var(--ink-deep); color: rgb(var(--mist));
+  padding: 10px 8px 10px 14px; border-radius: 14px; background: var(--ink-deep); color: var(--on-ink);
   box-shadow: 0 12px 32px rgba(0,0,0,0.28); font: 13px/1.4 var(--sans); text-shadow: none;
 }
 .owner-alert[hidden], body:has(.pro-overlay.active) .owner-alert { display: none; }
@@ -1575,7 +1575,7 @@ body::after {
 }
 .closet-card input:focus { background: #fff; }
 .closet-card select { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); padding-block: 6px; }
-.closet-card .del { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(var(--deep),.7); color: rgb(var(--mist)); cursor: pointer; font-size: 12px; }
+.closet-card .del { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(var(--deep),.7); color: var(--on-ink); cursor: pointer; font-size: 12px; }
 .closet-card.is-naming input { color: var(--fg3); font-style: italic; }
 .closet-add { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
 .closet-add select { width: auto; }
@@ -2098,31 +2098,6 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 :root[data-world="oldmoney"] .sp-leon { background-image: url("/art/leon-oldmoney-face.webp?v=1"); }
 :root[data-world="oldmoney"] .sky-fairy, :root[data-world="oldmoney"] .flyer-bob, :root[data-world="oldmoney"] .gen-fairy,
 :root[data-world="oldmoney"] .tour-guide { filter: drop-shadow(0 10px 14px rgba(60,40,15,0.35)); }
-/* On wide screens: Ella (left) and Léon (right) stand big either side of the front page, feet on the ground.
-   Fairytale's hover with their wings beating; the others stand and breathe. Tap one to make her your stylist. */
-#side-stage { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
-#side-stage[hidden] { display: none; }
-.side-fig { position: absolute; bottom: calc(2vh + 36px); pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .3s; }
-.side-fig .rig { height: var(--sh, 480px); filter: drop-shadow(0 14px 18px rgba(var(--deep),0.45)); }
-.side-fig::after {
-  content: ""; position: absolute; z-index: -1; left: 18%; right: 18%; bottom: -10px; height: 22px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0,0,0,0.42), rgba(0,0,0,0));
-}
-.side-fig:not(.is-picked) { opacity: .9; }
-.side-fig.is-picked .rig { filter: drop-shadow(0 0 22px rgba(var(--metal-fill),0.5)) drop-shadow(0 14px 18px rgba(var(--deep),0.45)); }
-.side-fig.is-hidden, html.side-on .sky-fairy { visibility: hidden; }
-.side-tag {
-  position: absolute; left: 50%; bottom: -34px; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
-  font: italic 500 22px/1 var(--serif); color: var(--ink); text-shadow: 0 0 10px rgba(var(--veil),0.9);
-}
-[data-theme="dark"] .side-tag { text-shadow: 0 0 10px rgba(var(--night),0.9); }
-.side-fig.is-picked .side-tag::after { content: " ✓"; color: var(--accent); }
-:root[data-world="fairytale"] .side-fig { animation: side-hover 4.6s ease-in-out infinite; }
-:root[data-world="fairytale"] .side-fig[data-who="leon"] { animation-delay: -2.3s; }
-:root:not([data-world="fairytale"]) .side-fig { animation: stand-breathe 3.8s ease-in-out infinite; }
-:root[data-world="fairytale"] .side-fig::after { bottom: -26px; opacity: .6; }
-@keyframes side-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
-@media (prefers-reduced-motion: reduce) { .side-fig { animation: none !important; } }
 /* Ella and Léon only fly in Fairytale. Everywhere else their wings are still and they stand (and stroll: see buildSky) */
 :root:not([data-world="fairytale"]) .rig,
 :root:not([data-world="fairytale"]) .rig .wing,
@@ -2259,7 +2234,6 @@ html.pick-world #screen-world { display: flex; }
      LANDING SCREEN
 ═══════════════════════════════════════════════════════════════ -->
 <div id="stylist-stage" hidden></div>
-<div id="side-stage" aria-hidden="true" hidden></div>
 <div id="screen-world" class="screen" aria-labelledby="world-title">
   <button class="nav-back world-back" id="world-back" type="button" onclick="goToLanding()" hidden>← Back</button>
   <div class="world-head">
@@ -3546,7 +3520,7 @@ function goTo(screenId) {
   document.getElementById(screenId).classList.add('active');
   window.scrollTo(0, 0);
   endFlight();
-  try { skyRun(screenId === 'screen-landing'); sideRun(); } catch (e) {}
+  try { skyRun(screenId === 'screen-landing'); } catch (e) {}
   if (screenId === 'screen-landing' || screenId === 'screen-who') updateLooksMeter();
   if (screenId === 'screen-generating') {
     const leon = activeStylist === 'leon';
@@ -5998,7 +5972,6 @@ function applyStylist(name) {
     b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
   });
   window._activeStylist = name;
-  if (window.side && side.els) Object.entries(side.els).forEach(([w, el]) => el.classList.toggle('is-picked', w === name));
   const who = name === 'ella' ? 'Ella' : 'Léon';
   const sn = document.getElementById('start-name');
   if (sn) sn.textContent = `Let ${who} style me`;
@@ -6186,53 +6159,14 @@ function skyRun(on) {
 let skyResize = 0;
 window.addEventListener('resize', () => {
   clearTimeout(skyResize);
-  skyResize = setTimeout(() => { if (skyHost() && skyHost().offsetParent) buildSky(); sideRun(); }, 200);
+  skyResize = setTimeout(() => { if (skyHost() && skyHost().offsetParent) buildSky(); }, 200);
 });
-
-// ── The big pair either side of the front page (wide screens only: a phone has no room beside the list) ──
-var side = { els: {}, on: false };
-const SIDE_MIN = 1000;
-function sideRun() {
-  const stage = document.getElementById('side-stage');
-  const landing = document.getElementById('screen-landing');
-  const want = innerWidth >= SIDE_MIN && landing.classList.contains('active') && !document.documentElement.classList.contains('pick-world');
-  if (!want) {
-    if (side.on) { stage.hidden = true; side.on = false; }
-    document.documentElement.classList.remove('side-on');
-    return;
-  }
-  if (!side.els.ella) {
-    for (const who of ['ella', 'leon']) {
-      const el = document.createElement('div');
-      el.className = 'side-fig'; el.dataset.who = who;
-      el.appendChild(makeRig(who));
-      const tag = document.createElement('div'); tag.className = 'side-tag'; tag.textContent = who === 'ella' ? 'Ella' : 'Léon';
-      el.appendChild(tag);
-      el.addEventListener('click', () => chooseStylist(who));
-      stage.appendChild(el); side.els[who] = el;
-    }
-  }
-  stage.hidden = false; side.on = true;
-  const col = landing.querySelector('.landing-inner').getBoundingClientRect();
-  const room = Math.max(120, Math.min(col.left, innerWidth - col.right) - 40);
-  let h = Math.min(innerHeight * 0.76 - 30, 760);
-  for (const who of ['ella', 'leon']) h = Math.min(h, room / rigRatio(who));
-  h = Math.round(h);
-  for (const who of ['ella', 'leon']) {
-    const el = side.els[who], w = h * rigRatio(who);
-    el.style.setProperty('--sh', h + 'px');
-    el.style.left = Math.round(who === 'ella' ? (col.left - w) / 2 : col.right + (innerWidth - col.right - w) / 2) + 'px';
-    el.classList.toggle('is-picked', activeStylist === who);
-  }
-  document.documentElement.classList.add('side-on');      // the small pair by the name steps aside
-}
 
 // Picked: she stops for a beat in the sky, a puff of dust, and says hello.
 function skyGreet(who) {
   stylistSpeak(who === 'ella' ? 'Hi babe.' : 'Howdy, mate!', who);
-  const big = side.on && side.els[who];
-  const host = big ? document.getElementById('side-stage') : skyHost(), el = big || sky.els[who];
-  if (!host || !el || (!big && !host.offsetParent) || carrying) return;
+  const host = skyHost(), el = sky.els[who];
+  if (!host || !el || !host.offsetParent || carrying) return;
   host.querySelectorAll('.speech').forEach(n => n.remove());
   const hr = host.getBoundingClientRect(), r = el.getBoundingClientRect();
   const anim = sky.anims.find(a => a.effect && a.effect.target === el);
@@ -6289,7 +6223,6 @@ async function carryInto(el, action) {
   go();
   el.classList.remove('is-carried');
   Object.values(sky.els).forEach(f => f.classList.remove('is-hidden'));
-  Object.values(side.els).forEach(f => f.classList.remove('is-hidden'));
   if (panel) {
     stage.querySelectorAll('.flyer, .dust-layer').forEach(n => n.remove());
     await waitAnim(panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }), 700);
@@ -6320,7 +6253,6 @@ async function carryLift(el, r, stage) {
   // the two of them, a little taller than the tile
   const H = Math.round(Math.max(88, Math.min(128, r.height * 1.4)));
   Object.values(sky.els).forEach(f => f.classList.add('is-hidden'));
-  Object.values(side.els).forEach(f => f.classList.add('is-hidden'));
   const pair = ['ella', 'leon'].map((who, k) => {
     const W = H * rigRatio(who), [hx, hy] = handOf(who);
     const flyer = document.createElement('div');
@@ -6330,23 +6262,21 @@ async function carryLift(el, r, stage) {
     const rig = makeRig(who); rig.classList.add('is-flying'); rig.style.height = H + 'px';
     bob.appendChild(rig); flyer.appendChild(bob); stage.appendChild(flyer);
     // from where she is in the sky, or in from the side if the sky has scrolled away
-    const src = (side.on && side.els[who]) || sky.els[who];
-    const sr = src && (side.on || src.offsetParent) ? (src.querySelector('.rig') || src).getBoundingClientRect() : null;
-    const seen = !!sr && sr.bottom > 0 && sr.top < vh;
+    const src = sky.els[who], sr = src && src.offsetParent ? src.getBoundingClientRect() : null;
+    const seen = sr && sr.bottom > 0 && sr.top < vh;
     const from = seen ? [sr.left + sr.width * hx, sr.top + sr.height * hy] : [k ? vw + 50 : -50, Math.max(40, r.top - 150)];
-    return { who, flyer, bob, rig, W, hx, hy, from, seen, s0: seen ? sr.height / H : 1, to: [k ? r.right : r.left, r.top] };
+    return { who, flyer, bob, rig, W, hx, hy, from, s0: seen ? sr.height / H : 1, to: [k ? r.right : r.left, r.top] };
   });
   const at = (f, x, y, sc, bank = 0) => `translate(${(x - f.W * f.hx).toFixed(1)}px, ${(y - H * f.hy).toFixed(1)}px) rotate(${bank.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
 
   // 1. fly to the corners: Ella the top left, Léon the top right
   const T1 = 580, walk = !fairiesFly();
   const approach = pair.map((f, k) => {
-    if (walk) {                       // a few quick steps: from where they stand, or in from the screen's edge
-      const [sx, sy] = f.seen ? f.from : [k ? vw + f.W * 0.7 : -f.W * 0.7, f.to[1]], s0 = f.seen ? f.s0 : 1;
-      const frames = [], n = 30, steps = 4;
+    if (walk) {                       // in from the screen's edge at the tile's height, a few quick steps
+      const sx = k ? vw + f.W * 0.7 : -f.W * 0.7, frames = [], n = 30, steps = 4;
       for (let i = 0; i <= n; i++) {
         const u = i / n, ph = u * steps * Math.PI;
-        frames.push({ offset: u, transform: at(f, sx + (f.to[0] - sx) * u, sy + (f.to[1] - sy) * u - Math.abs(Math.sin(ph)) * 5, s0 + (1 - s0) * u, Math.sin(ph) * 2) });
+        frames.push({ offset: u, transform: at(f, sx + (f.to[0] - sx) * u, f.to[1] - Math.abs(Math.sin(ph)) * 5, 1, Math.sin(ph) * 2) });
       }
       return f.flyer.animate(frames, { duration: T1 + 120, delay: k * 70, easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'forwards' });
     }
@@ -8401,7 +8331,6 @@ function openTour() {
   guide.innerHTML = `<div class="rig rig-${pick} is-hovering" role="img" aria-label="${who}"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div>`;
   document.getElementById('tour').classList.add('active');
   Object.values(sky.els).forEach(f => f.classList.toggle('is-hidden', f.dataset.who === pick));
-  Object.values(side.els).forEach(f => f.classList.toggle('is-hidden', f.dataset.who === pick));
   tour.on = true;
   track('tour_open');
   tourGo(0, 1);
@@ -8413,7 +8342,6 @@ function endTour(finished) {
   try { ellaAudio.pause(); } catch (e) {}
   document.getElementById('tour').classList.remove('active');
   Object.values(sky.els).forEach(f => f.classList.remove('is-hidden'));
-  Object.values(side.els).forEach(f => f.classList.remove('is-hidden'));
   lsSet('el_tour_seen', true);
   if (finished) track('tour_done');
 }
@@ -9730,7 +9658,7 @@ function pickWorld(world) {
   track('world_' + world);
   goTo('screen-landing');
   // new fonts change the name's size, so the fairies' loop is drawn again once they've loaded
-  const redraw = () => { sky.w = 0; skyRun(true); sideRun(); };
+  const redraw = () => { sky.w = 0; skyRun(true); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(redraw, 60)); else setTimeout(redraw, 300);
 }
 function cycleTheme() { openWorlds(); }
@@ -9739,7 +9667,6 @@ renderTodayRow();
 renderInstallBanner();
 if (lsGet('el_stylist', 'ella') === 'leon') applyStylist('leon');
 if (document.documentElement.classList.contains('pick-world')) openWorlds();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => sideRun()); else sideRun();
 requestAnimationFrame(() => skyRun(document.getElementById('screen-landing').classList.contains('active')));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sky.w = 0; skyRun(document.getElementById('screen-landing').classList.contains('active')); });
 loadCharacters();
