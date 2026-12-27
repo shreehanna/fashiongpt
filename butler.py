@@ -473,7 +473,6 @@ OPEN = {
     'amazon': ('Open Amazon', lambda q: 'https://www.amazon.in/s?k=' + quote(q) if q else 'https://www.amazon.in/'),
     'netflix': ('Open Netflix', lambda q: 'https://www.netflix.com/'),
     'gmail': ('Open Gmail', lambda q: 'https://mail.google.com/'),
-    'el_reels': ("Open E&L's Reels", lambda q: '/?open=reels'),
     'el_daily': ("Open today's fit", lambda q: '/?open=daily'),
     'el_edit': ('Open the Sunday Edit', lambda q: '/?open=edit'),
 }
@@ -583,7 +582,7 @@ at the very end of your reply, exactly in this form (pick at most one per reply)
   iMessage or Messages. TEXT is the message itself, written as the owner would text it: first person, casual, their
   words tidied up, never signed by you, never calling anyone "{a}".
 - [[action: open TARGET | SEARCH]]: TARGET one of instagram, instagram_reels, youtube, spotify, maps, google,
-  whatsapp, uber, swiggy, zomato, myntra, amazon, netflix, gmail, el_reels, el_daily, el_edit; SEARCH optional
+  whatsapp, uber, swiggy, zomato, myntra, amazon, netflix, gmail, el_daily, el_edit; SEARCH optional
   (a song, video, place or thing). "Open reels" means instagram_reels unless they say E&L's reels.
 - [[action: remind YYYY-MM-DD HH:MM | TEXT]]: a time in IST worked out from now_ist ("in 20 minutes", "at 6",
   "tomorrow morning" = 8:00). It arrives as a notification on their phone.

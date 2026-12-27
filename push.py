@@ -371,8 +371,7 @@ MANIFEST = {
     'icons': [{'src': '/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
               {'src': '/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
               {'src': '/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}],
-    'shortcuts': [{'name': "Today's fit", 'url': '/?open=daily'}, {'name': 'Sunday Edit', 'url': '/?open=edit'},
-                  {'name': 'Reels', 'url': '/?open=reels'}],
+    'shortcuts': [{'name': "Today's fit", 'url': '/?open=daily'}, {'name': 'Sunday Edit', 'url': '/?open=edit'}],
 }
 
 SW = """// E&L service worker: shows notifications, opens the right screen when one is tapped, and shows a

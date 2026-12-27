@@ -2014,14 +2014,11 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
       <button class="today-tile" type="button" onclick="openDaily()"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-name">Today's fit</span><span class="tt-sub" id="tt-daily">From your own closet</span></button>
       <button class="today-tile" type="button" onclick="openEdit()"><span class="tt-ico" aria-hidden="true">✦</span><span class="tt-name">Sunday Edit</span><span class="tt-sub">Story of the week</span><i class="tt-dot" id="tt-edit-dot" hidden></i></button>
       <button class="today-tile" type="button" onclick="openWedding()"><span class="tt-ico" aria-hidden="true">💍</span><span class="tt-name">Weddings</span><span class="tt-sub" id="tt-wed">Every function</span></button>
-      <button class="today-tile" type="button" onclick="openReels()"><span class="tt-ico" aria-hidden="true">▶</span><span class="tt-name">Reels</span><span class="tt-sub">Get the look</span></button>
       <button class="today-tile" type="button" onclick="openOwnLook('find')"><span class="tt-ico" aria-hidden="true">🔎</span><span class="tt-name">Shop any outfit</span><span class="tt-sub">Insta link or photo</span></button>
-      <button class="today-tile" type="button" onclick="openChallenge()"><span class="tt-ico" aria-hidden="true">🏆</span><span class="tt-name">Challenge</span><span class="tt-sub" id="tt-ch">This week's theme</span></button>
     </div>
     <div class="install-banner" id="install-banner" hidden></div>
     <button class="get-app" id="get-app" type="button" onclick="installApp()" hidden>📲 Get the E&amp;L app</button>
     <div style="margin-top:16px">
-      <button class="btn-secondary" style="font-size:20px;line-height:1;padding:9px 22px;border-color:var(--accent);color:var(--accent)" onclick="openVoiceMode()" aria-label="Talk" title="Talk">🎙</button>
     </div>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
       <button class="btn-secondary" style="font-size:11px;padding:9px 16px" onclick="openClosetShortcut()">🧺 My Closet</button>
@@ -2771,10 +2768,8 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
   </div>
   <div class="panel"><div class="quiz-label">Growth</div><div id="own-growth">Loading…</div></div>
   <div class="panel"><div class="quiz-label">Ella's Sunday Edit</div><div id="own-edit"></div></div>
-  <div class="panel"><div class="quiz-label">This week's challenge</div><div id="own-challenge"></div></div>
   <div class="panel"><div class="quiz-label">Characters from the series</div><div id="own-chars"></div></div>
   <div class="panel"><div class="quiz-label">Muse style files</div><div id="own-muse"></div></div>
-  <div class="panel"><div class="quiz-label">Reels</div><div id="own-reels"></div></div>
   <div class="panel"><div class="quiz-label">Reported pages</div><div id="own-reported"></div></div>
 </div>
 
@@ -3053,7 +3048,6 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
     </div>
     <div class="rate-preview"><img id="rate-img" alt="Your Story card" hidden><div class="rate-loading" id="rate-loading">Making your card…</div></div>
     <label class="rate-opt" id="rate-name-wrap" hidden><input type="checkbox" id="rate-name" onchange="updateRateCard()"> Show my first name on it</label>
-    <label class="rate-opt" id="rate-ch-wrap" hidden><input type="checkbox" id="rate-ch" onchange="updateRateCard()"> <span>Enter this week's challenge: <b id="rate-ch-name"></b></span></label>
     <div class="rate-actions">
       <button class="btn-primary" id="rate-story" onclick="shareRateStory()" disabled>Share to Story</button>
       <button class="btn-secondary" id="rate-copy" onclick="copyRateLink()" disabled>Copy vote link</button>
@@ -6649,16 +6643,12 @@ function openRate(look, opts) {
   ['rate-story', 'rate-copy', 'rate-save'].forEach(id => { document.getElementById(id).disabled = true; });
   document.getElementById('rate-name-wrap').hidden = !(ME && ME.signed_in);
   document.getElementById('rate-name').checked = lsGet('el_show_name', false);
-  const chWrap = document.getElementById('rate-ch-wrap');
-  chWrap.hidden = !challengeTheme;
-  if (challengeTheme) document.getElementById('rate-ch-name').textContent = challengeTheme.name;
-  document.getElementById('rate-ch').checked = !!opts.challenge;
   ov.classList.add('active');
   track('share_open');
   if (!look || !look.sig) {
     document.getElementById('rate-loading').textContent = 'This look is from before vote links. Save it as a picture instead, or make a new look to share with a link.';
     document.getElementById('rate-save').disabled = false;
-    document.getElementById('rate-name-wrap').hidden = true; chWrap.hidden = true;
+    document.getElementById('rate-name-wrap').hidden = true;
     return;
   }
   updateRateCard();
@@ -6673,7 +6663,7 @@ async function updateRateCard() {
   const showName = document.getElementById('rate-name').checked;
   lsSet('el_show_name', showName);
   try {
-    const card = await api('/api/cards', { look: noOwnPhotos(rate.look), show_name: showName, challenge: document.getElementById('rate-ch').checked });
+    const card = await api('/api/cards', { look: noOwnPhotos(rate.look), show_name: showName });
     const first = !rate.card;
     rate.card = card;
     document.getElementById('rate-link').value = card.url;
@@ -6687,7 +6677,6 @@ async function updateRateCard() {
       ['rate-story', 'rate-copy', 'rate-save'].forEach(id => { document.getElementById(id).disabled = false; });
       rememberShared(rate.look, card.id);
     }
-    if (card.challenge) document.getElementById('rate-msg').textContent = 'You’re in this week’s challenge ✦';
   } catch (e) {
     document.getElementById('rate-loading').textContent = e.message;
   }
@@ -6731,7 +6720,7 @@ function saveRateImage() {
   track('share_save');
 }
 // The results screen's Share button
-function openShareCard() { openRate(state.currentOutfit, { challenge: !!state.challengeEntry }); }
+function openShareCard() { openRate(state.currentOutfit, {}); }
 document.getElementById('rate-overlay').addEventListener('click', e => { if (e.target.id === 'rate-overlay') closeRate(); });
 
 // ══ Boards ═══════════════════════════════════════════════════════════════════
@@ -7719,10 +7708,7 @@ const TOUR = [
   { el: '#today-row [onclick="openDaily()"]', line: () => 'Every morning, an outfit from your own closet. Weather included.' },
   { el: '#today-row [onclick="openEdit()"]', line: () => 'Every Sunday: the outfit everyone\u2019s talking about, and where to get it.' },
   { el: '#today-row [onclick="openWedding()"]', line: () => 'Wedding season? Every function sorted, and no repeats.' },
-  { el: '#today-row [onclick="openReels()"]', line: () => 'Scroll try-on videos, then tap Get this look.' },
   { el: '#today-row [onclick="openOwnLook(\'find\')"]', line: () => 'Saw a fit on Insta? Send me the link and I’ll find every piece.' },
-  { el: '#today-row [onclick="openChallenge()"]', line: () => 'A new theme every week. Show me what you’ve got.' },
-  { el: '#screen-landing [onclick="openVoiceMode()"]', line: () => 'Too lazy to type? Same. Just talk to me.' },
   { el: () => (document.querySelector('#screen-landing [onclick="openPlanDay()"]') || {}).parentElement, line: () => 'More tricks down here: your closet, dupes and brands that suit you.' },
   { line: () => 'That’s me! So, what are we wearing today?', end: true },
 ];
@@ -7888,7 +7874,6 @@ const ABILITIES = [
     ['🔎', 'Shop any outfit', 'Paste an Instagram link or a screenshot: she finds where each piece is from.', 'Try it', () => openOwnLook('find')],
     ['📸', 'Get this look', 'Love a look you saw? She rebuilds it with pieces for your budget.', 'Try it', () => openOwnLook('look')],
     ['🪞', 'Dupe a look', 'Describe a celeb or runway look and get an affordable version.', 'Try it', () => openDupeLook()],
-    ['▶', 'Reels', 'Try-on and outfit videos, each with a Get this look button.', 'Watch', () => openReels()],
   ]],
   ['Plan ahead', [
     ['💍', 'Weddings', 'A look for every function, none repeating, with reminders as the day gets close.', 'Plan', () => openWedding()],
@@ -7898,7 +7883,6 @@ const ABILITIES = [
   ['Share & play', [
     ['🗳', 'Rate my fit', 'Share any look and friends vote on it, no sign-up needed.', 'My looks', () => goToGallery()],
     ['📌', 'Boards', 'Save looks into boards for a trip or an event, and share them.', 'My looks', () => goToGallery()],
-    ['🏆', 'Weekly challenge', 'A new style theme every week.', 'This week', () => openChallenge()],
     ['📲', 'Get the app', 'E&L on your home screen, with your morning fit as a notification.', 'Get it', () => installApp()],
   ]],
 ];
@@ -8202,7 +8186,7 @@ renderPaywall = function () {
   if (!limit) return;
   box.innerHTML = '<p>Still free today</p>';
   const row = document.createElement('div'); row.className = 'row';
-  [['☀️ Today’s fit', openDaily], ['✦ Sunday Edit', openEdit], ['▶ Reels', openReels], ['🏆 Vote in the challenge', openChallenge]].forEach(([t, fn]) => {
+  [['☀️ Today’s fit', openDaily], ['✦ Sunday Edit', openEdit]].forEach(([t, fn]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip-btn'; b.textContent = t;
     b.onclick = () => { closePaywall(); fn(); };
     row.appendChild(b);
@@ -8218,7 +8202,7 @@ renderOwnerHealth = function () {
   _renderOwnerHealth();
   const box = document.getElementById('owner-health');
   if (!box || box.hidden || box.querySelector('.owner-open')) return;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-primary btn-small owner-open'; b.textContent = 'Open owner tools → stats, Sunday Edit, reels';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-primary btn-small owner-open'; b.textContent = 'Open owner tools → stats, Sunday Edit';
   b.onclick = () => { closePaywall(); openOwnerTools(); };
   box.insertBefore(b, box.firstChild);
 };
@@ -8894,14 +8878,6 @@ async function loadOwnerStory(d) {
 async function loadOwnerContent(d) {
   try { d = d || await api('/api/owner/content'); } catch (e) { document.getElementById('own-edit').textContent = e.message; return; }
   loadOwnerStory();
-  // Challenge
-  const ch = document.getElementById('own-challenge');
-  ch.innerHTML = `<p class="muted">Now: <b>${esc(d.challenge.name)}</b>${d.challenge.custom ? ' (set by you)' : ' (automatic)'} · ${esc(d.challenge.occasion)}${d.challenge.era ? ' · ' + esc(d.challenge.era) : ''}</p>`;
-  const f = document.createElement('form'); f.style.display = 'grid'; f.style.gap = '8px'; f.style.marginTop = '8px';
-  f.innerHTML = '<input class="quiz-input" name="name" maxlength="40" placeholder="Theme name, e.g. Goth Friday"><input class="quiz-input" name="occasion" maxlength="80" placeholder="Occasion, e.g. Friday night out"><input class="quiz-input" name="era" maxlength="60" placeholder="Aesthetic, e.g. Goth"><input class="quiz-input" name="blurb" maxlength="140" placeholder="One line, e.g. Black lace, velvet and silver."><div class="row"><button class="btn-secondary btn-small" type="submit">Set this week’s theme</button><button class="link-btn" type="button" data-reset>Back to automatic</button></div>';
-  f.onsubmit = async ev => { ev.preventDefault(); const v = Object.fromEntries(new FormData(f)); await api('/api/owner/challenge', v); loadOwnerContent(); loadChallenge(); toast('Theme set'); };
-  f.querySelector('[data-reset]').onclick = async () => { await api('/api/owner/challenge', { name: '' }); loadOwnerContent(); loadChallenge(); };
-  ch.appendChild(f);
   // Characters
   const cb = document.getElementById('own-chars');
   cb.innerHTML = `<p class="tiny" style="margin-bottom:8px">Characters from ${esc(d.series)} show up as muses on the "Who's your style icon?" screen. The cast's whole fashion map (colours, wardrobe, accessories, footwear, signature outfit) is built in; a line here adds to it. For a character you add, describe how they dress; Ella follows it.</p>`;
@@ -8951,38 +8927,6 @@ async function loadOwnerContent(d) {
   mf.onsubmit = ev => { ev.preventDefault(); showMuse(false); };
   mf.querySelector('[data-rebuild]').onclick = () => showMuse(true);
   mb.append(mf, out);
-  // Reels
-  const rb = document.getElementById('own-reels');
-  rb.innerHTML = `<p class="tiny" style="margin-bottom:8px">${d.youtube ? 'YouTube Shorts: on.' : 'YouTube Shorts: off. Add YOUTUBE_API_KEY in Render to fill the feed automatically.'} Paste Instagram reels or YouTube links you want at the top of the feed.</p>`;
-  const rf = document.createElement('form'); rf.style.display = 'grid'; rf.style.gap = '8px';
-  rf.innerHTML = '<input class="quiz-input" name="url" placeholder="https://www.instagram.com/reel/..." required><input class="quiz-input" name="caption" maxlength="160" placeholder="The whole outfit, e.g. Zara black beaded sheer top, black wide-leg trousers"><label class="btn-secondary btn-small photo-add" style="justify-self:start">📸 Screenshot of the outfit (recommended)<input type="file" name="shotfile" accept="image/*"></label><span class="tiny" data-shotname></span><div><button class="btn-primary btn-small" type="submit">Add reel</button></div>';
-  const shotInput = rf.querySelector('input[name=shotfile]');
-  shotInput.onchange = () => { rf.querySelector('[data-shotname]').textContent = shotInput.files[0] ? '✓ ' + shotInput.files[0].name : ''; };
-  rf.onsubmit = async ev => {
-    ev.preventDefault();
-    const body = { url: rf.url.value, caption: rf.caption.value };
-    try {
-      if (shotInput.files[0]) body.image = await shrinkImage(shotInput.files[0], 768, 0.8);
-      loadOwnerContent(await api('/api/owner/reels', body)); reelsLoaded = false; toast('Reel added');
-    } catch (e) { toast(e.message); }
-  };
-  rb.appendChild(rf);
-  const ul = document.createElement('ul'); ul.className = 'owner-list';
-  (d.reels || []).forEach(r => {
-    const li = document.createElement('li');
-    li.innerHTML = `<span>${r.kind === 'ig' ? 'Instagram' : 'YouTube'} · ${esc(r.caption || r.id)}<br><span class="tiny">${r.has_shot ? '📸 Ella sees your screenshot' : (r.kind === 'ig' ? '⚠ No screenshot: Ella only reads the caption' : 'Ella sees the video thumbnail')}</span></span>`;
-    const acts = document.createElement('div'); acts.className = 'row';
-    const add = document.createElement('label'); add.className = 'link-btn photo-add'; add.textContent = r.has_shot ? 'Change screenshot' : 'Add screenshot';
-    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; add.appendChild(f);
-    f.onchange = async () => {
-      if (!f.files[0]) return;
-      try { loadOwnerContent(await api('/api/owner/reels', { shot_for: r.id, image: await shrinkImage(f.files[0], 768, 0.8) })); toast('Screenshot added'); } catch (e) { toast(e.message); }
-    };
-    const x = document.createElement('button'); x.className = 'link-btn'; x.textContent = 'Remove';
-    x.onclick = async () => { loadOwnerContent(await api('/api/owner/reels', { remove: r.id })); reelsLoaded = false; };
-    acts.append(add, x); li.appendChild(acts); ul.appendChild(li);
-  });
-  rb.appendChild(ul);
 }
 
 // ══ The Today row on the landing screen ═════════════════════════════════════
@@ -8996,8 +8940,6 @@ function renderTodayRow() {
   const saved = lsGet('el_daily', null);
   const daily = document.getElementById('tt-daily');
   if (daily) daily.textContent = saved && saved.day === todayLocal() && saved.look ? saved.look.look_name : 'From your own closet';
-  const ch = document.getElementById('tt-ch');
-  if (ch && challengeTheme) ch.textContent = challengeTheme.name;
   const dot = document.getElementById('tt-edit-dot');
   if (dot) {
     const d = new Date(); const sun = new Date(d); sun.setDate(d.getDate() - d.getDay());
@@ -9068,7 +9010,7 @@ requestLook = function (url, body, onStart) {
 
 // Open a screen from a link, the Home Screen shortcut, or a tapped notification
 function routeOpen(name) {
-  const map = { daily: openDaily, edit: openEdit, reels: openReels, wedding: openWedding, challenge: openChallenge, looks: goToGallery, closet: () => openCloset('screen-landing'), owner: openOwnerTools };
+  const map = { daily: openDaily, edit: openEdit, wedding: openWedding, looks: goToGallery, closet: () => openCloset('screen-landing'), owner: openOwnerTools };
   if (map[name]) map[name]();
 }
 (function () {
@@ -9109,7 +9051,6 @@ function cycleTheme() {
 renderThemePill();
 renderTodayRow();
 renderInstallBanner();
-loadChallenge();
 loadCharacters();
 
 // ══ JARVIS for everyone (concierge.py) ═════════════════════════════════════════════════════════════════════════
@@ -9146,13 +9087,13 @@ const JVU = {
   noMic: "I can't reach a microphone here, so do type to me instead.",
   go: { daily: "Here's today's fit.", edit: "Here's this week's Sunday Edit.", wedding: 'Wedding season. Splendid.',
         identify: "Upload the screenshot, and we'll find where each piece is from.", closet: 'Your closet.', reels: 'The reels.',
-        saved: 'Your saved looks.', home: 'Back to the start.', challenge: "This week's style challenge.", plan_day: "Let's plan your day.",
+        saved: 'Your saved looks.', home: 'Back to the start.', plan_day: "Let's plan your day.",
         dupe: "Show me the look you love, and we'll find you a dupe.", pro: 'E&L Pro.' }
 };
 const JVU_GO = {
   daily: () => openDaily(), edit: () => openEdit(), wedding: () => openWedding(), identify: () => openOwnLook('find'),
-  closet: () => openCloset('screen-landing'), reels: () => openReels(), saved: () => goToGallery(), home: () => goToLanding(),
-  challenge: () => openChallenge(), plan_day: () => openPlanDay(), dupe: () => openDupeLook(),
+  closet: () => openCloset('screen-landing'), saved: () => goToGallery(), home: () => goToLanding(),
+  plan_day: () => openPlanDay(), dupe: () => openDupeLook(),
   pro: () => openPaywall('browse')
 };
 const JVU_SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABAAAAlgAenp6enp6enp6enp6enp6enp6enp6enp6pqampqampqampqampqampqampqampqamptPT09PT09PT09PT09PT09PT09PT09PT09P/////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCcQAAAAAAAAJY+/rsqgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
