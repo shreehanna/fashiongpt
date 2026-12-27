@@ -2082,6 +2082,14 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
   --bg-land: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 .84 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(70% 55% at 25% 15%, rgba(150,40,28,0.35), transparent 70%), radial-gradient(60% 50% at 85% 85%, rgba(90,84,74,0.35), transparent 70%), linear-gradient(180deg, #1A1816, #0C0B0A);
   --bg-port: var(--bg-land); --bg-pos: center; --bg-pos-port: center; --bg-filter-dark: none;
 }
+/* Grunge's own Ella and Léon: no wings, they stand and walk; their faces in the stylist picker */
+:root[data-world="grunge"] .rig-ella { --ratio: 262 / 800; --ella-body: url("/art/ella-grunge-body.webp?v=1"); --ella-wl: none; --ella-wr: none; }
+:root[data-world="grunge"] .rig-leon { --ratio: 248 / 800; --leon-body: url("/art/leon-grunge-body.webp?v=1"); --leon-wl: none; --leon-wr: none; }
+:root[data-world="grunge"] .rig .wing { display: none; }   /* no wings, so no wing shimmer either */
+:root[data-world="grunge"] .sp-ella { background-image: url("/art/ella-grunge-face.webp?v=1"); }
+:root[data-world="grunge"] .sp-leon { background-image: url("/art/leon-grunge-face.webp?v=1"); }
+:root[data-world="grunge"] .sky-fairy, :root[data-world="grunge"] .flyer-bob, :root[data-world="grunge"] .gen-fairy,
+:root[data-world="grunge"] .tour-guide { filter: drop-shadow(0 10px 12px rgba(0,0,0,0.65)); }
 /* Ella and Léon only fly in Fairytale. Everywhere else their wings are still and they stand (and stroll: see buildSky) */
 :root:not([data-world="fairytale"]) .rig,
 :root:not([data-world="fairytale"]) .rig .wing,
@@ -5968,7 +5976,12 @@ const DUST_COLOURS = {
   ella: ['#e8cf98', '#d9bb7c', '#f3e2b6', '#c9a96e'],
   leon: ['#8e0b10', '#c9a96e', '#94bd5f', '#b3121b', '#6fa456']
 };
-const RIG_RATIO = { ella: 530 / 800, leon: 472 / 800 };
+// each world's Ella and Léon: the picture's shape, and where they grip a tile's top corner (share of width, height)
+const RIG_RATIOS = { fairytale: { ella: 530 / 800, leon: 472 / 800 }, grunge: { ella: 262 / 800, leon: 248 / 800 } };
+const HANDS = { fairytale: { ella: [0.346, 0.476], leon: [0.694, 0.514] }, grunge: { ella: [0.12, 0.40], leon: [0.88, 0.40] } };
+const artWorld = () => (window.getWorld && RIG_RATIOS[getWorld()]) ? getWorld() : 'fairytale';
+const rigRatio = who => RIG_RATIOS[artWorld()][who];
+const handOf = who => HANDS[artWorld()][who];
 const motionOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flight = null;
 
@@ -6057,7 +6070,7 @@ function burst(stage, x, y, who, n = 26) {
 // paused while the front page isn't showing. With reduced motion they just stand either side of the name.
 var sky = { els: {}, anims: [], w: 0 };
 const SKY_LAP = 15000;
-const HAND = { ella: [0.346, 0.476], leon: [0.694, 0.514] };   // Ella's left hand, Léon's right (share of the picture's width, height): they hold the corners from just inside
+// (where each one grips a tile: see HANDS)
 
 function skyHost() { return document.getElementById('landing-sky'); }
 function buildSky() {
@@ -6075,13 +6088,13 @@ function buildSky() {
   }
   const W = host.clientWidth, Hh = host.clientHeight;
   sky.w = W;
-  const fh = W < 420 ? 128 : 160;
+  const fh = Math.round((fairiesFly() ? 1 : 1.22) * (W < 420 ? 128 : 160));   // without wings they're narrower: a little taller
   host.style.setProperty('--fh', fh + 'px');
   const title = host.parentElement.querySelector('.landing-title');
   const hr = host.getBoundingClientRect(), tr = title.getBoundingClientRect();
   const cx = W / 2, cy = tr.top - hr.top + tr.height * 0.5;
   for (const who of ['ella', 'leon']) {
-    const el = sky.els[who], fw = fh * RIG_RATIO[who];
+    const el = sky.els[who], fw = fh * rigRatio(who);
     const rx = Math.max(60, Math.min(W / 2 - fw * 0.45, 300));
     if (!motionOK()) {
       el.style.transform = `translate(${(who === 'ella' ? cx - rx : cx + rx) - fw / 2}px, ${cy - fh / 2}px)`;
@@ -6231,7 +6244,7 @@ async function carryLift(el, r, stage) {
   const H = Math.round(Math.max(88, Math.min(128, r.height * 1.4)));
   Object.values(sky.els).forEach(f => f.classList.add('is-hidden'));
   const pair = ['ella', 'leon'].map((who, k) => {
-    const W = H * RIG_RATIO[who], [hx, hy] = HAND[who];
+    const W = H * rigRatio(who), [hx, hy] = handOf(who);
     const flyer = document.createElement('div');
     flyer.className = 'flyer';
     flyer.style.transformOrigin = `${(W * hx).toFixed(1)}px ${(H * hy).toFixed(1)}px`;
