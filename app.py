@@ -481,14 +481,15 @@ def index():
     return send_from_directory('.', 'index.html')
 
 
-# The page's two backgrounds (moonlit castle): portrait for phones, landscape for wider screens. Only these two
-# names are served from art/, and they're cached for a month (the page asks for ?v=N, so a new picture gets a new N).
-ART = {'bg-portrait.webp', 'bg-landscape.webp'}
+# The worlds' pictures in art/: each world's backgrounds (portrait for phones, landscape for wider screens, a thumb
+# for the world picker) and, later, its own Ella and Léon. Only names of that shape are served, cached for a month
+# (the page asks for ?v=N, so a new picture gets a new N).
+ART_NAME = re.compile(r'^(bg|ella|leon)-(fairytale|oldmoney|clean|grunge)-(portrait|landscape|thumb|body|wl|wr|face)\.webp$')
 
 
 @app.route('/art/<name>')
 def art(name):
-    if name not in ART:
+    if not ART_NAME.match(name or '') or not os.path.isfile(os.path.join('art', name)):
         return ('', 404)
     return send_from_directory('art', name, max_age=60 * 60 * 24 * 30)
 
