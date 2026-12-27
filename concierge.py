@@ -47,7 +47,7 @@ SITE = {     # the whole site per day (voice: characters of new speech)
 INTENTS = ('outfit', 'stylist', 'mode', 'tweak', 'do', 'go', 'chat', 'stop')
 DOES = ('save', 'try_on', 'refresh', 'new_look', 'share')
 GOES = ('daily', 'edit', 'wedding', 'identify', 'closet', 'reels', 'saved', 'home', 'challenge', 'plan_day',
-        'brand_match', 'dupe', 'pro')
+        'dupe', 'pro')
 WANTS = ('cheaper', 'findable', 'different')
 BUDGETS = ('everyday', 'midrange', 'luxury')
 
@@ -131,7 +131,7 @@ What E&L does (and only this):
   the stylist to swap pieces: cheaper, easier to buy where you are, or just different.
 - Daily Fit (today's outfit with the weather), Ella's Sunday Edit (the week's fashion story), Wedding Season (an
   outfit for every function), Where's it from (upload a screenshot, find each piece), Reels, Saved looks,
-  Plan my day, Brand match, Find a dupe of a look you love, the Style challenge, and E&L Pro.
+  Plan my day, Find a dupe of a look you love, the Style challenge, and E&L Pro.
 You never style an outfit or name products yourself: Ella or Léon do that. You hand over to them.
 
 Return ONLY JSON, nothing else:
@@ -142,7 +142,7 @@ Return ONLY JSON, nothing else:
  "mode": "discover|closet|",
  "tweak": {"pieces": [], "want": "cheaper|findable|different", "note": ""},
  "do": "save|try_on|refresh|new_look|share|",
- "go": "daily|edit|wedding|identify|closet|reels|saved|home|challenge|plan_day|brand_match|dupe|pro|"}
+ "go": "daily|edit|wedding|identify|closet|reels|saved|home|challenge|plan_day|dupe|pro|"}
 
 How to choose:
 - "outfit": they want a look for something. occasion: what it's for, specific ("cousin's sangeet in Chennai",

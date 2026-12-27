@@ -10,6 +10,7 @@ from regions import brands_for, prompt_note, atlas_pool, country_rule
 from brand_atlas import ATLAS, TIER_FOR_BUDGET
 import re
 import time
+import threading
 from pro import client_ip, owner_request, refund_look
 from looks import create_unique, stream_unique, RepeatError, STYLE_MODEL   # every look checked against every look ever given
 from looks import wants_indian, TIER_EXAMPLES, tier_misses
@@ -1353,16 +1354,8 @@ def day_stops(data):
     return sorted(out, key=lambda st: st['time'] or '99:99')
 
 
-@app.route('/api/plan-day', methods=['POST'])
-def plan_day():
-    """Generate 3 coordinated looks for a full day's schedule."""
-    data = request.json
-    stops = day_stops(data)
-    schedule = ' '.join(str(data.get('schedule') or '').split())[:600] or '; '.join(
-        f"{st['time']} {st['what']}".strip() for st in stops)
-    if not schedule:
-        return jsonify({'error': 'Add at least one thing you have on that day.'}), 400
-    data['schedule'] = schedule
+def _plan_context(data):
+    """What every day plan needs: brands, prices, the budget and wear rules, the shopper's place."""
     gender = data.get('gender', 'women')
     budget = data.get('budget', 'everyday')
     currency = data.get('currency', 'INR')
@@ -1392,12 +1385,19 @@ def plan_day():
     }
     price_guide = price_ranges.get(budget, price_ranges['everyday'])[currency]
 
+    return {'gender': gender, 'budget': budget, 'currency': currency, 'brands': brands, 'price_guide': price_guide,
+            'region_note': region_note, 'style_profile': style_profile, 'celebrity': celebrity}
+
+
+def _day_prompt(data, ctx, stops, schedule, when, capsule=''):
+    """One day's looks: its stops in time order (or its words), under every rule a look has."""
+    gender, budget, currency, brands, price_guide, region_note, style_profile, celebrity = (
+        ctx['gender'], ctx['budget'], ctx['currency'], ctx['brands'], ctx['price_guide'], ctx['region_note'],
+        ctx['style_profile'], ctx['celebrity'])
     style_instruction = f"\nStyle muse: {celebrity}" if celebrity != 'No specific muse' else ''
     if style_profile:
         style_instruction += f"\nUser style profile: {style_profile}"
     tier_rule, wear_line = budget_and_wear(data, budget, price_guide)
-    stops = day_stops(data)
-    when = ' '.join(str(data.get('day_label') or '').split())[:40]
     city = ' '.join(str(data.get('city') or '').split())[:60]
     notes = ' '.join(str(data.get('notes') or '').split())[:300]
     rng = 'the men’s range' if gender == 'men' else 'the women’s range'
@@ -1423,7 +1423,7 @@ Brands to draw on: {brands}
 Currency: {currency} (about {price_guide} a piece){region_note}
 {style_instruction}
 
-{shape} Looks share a colour story or base pieces for easy changes (the same trousers styled two ways, one blazer for two stops).
+{capsule}{shape} Looks share a colour story or base pieces for easy changes (the same trousers styled two ways, one blazer for two stops).
 Never mention a search engine, checking, listings or estimates. Prices are the currency symbol and a number.
 
 Return ONLY valid JSON:
@@ -1453,6 +1453,120 @@ Return ONLY valid JSON:
 }}
 
 "stops" are the numbers of the stops this look covers. "start" and "end" are 24-hour HH:MM times: from the stop's time until the next look starts (give the last look about 3 hours). Each look: 4-5 items. The last look has no transition_tip. One cohesive colour story across the day."""
+
+    return prompt
+
+
+MAX_PLAN_DAYS = 7
+_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def plan_days(data):
+    """A stretch of days: [{'date', 'label', 'stops'}], 2 to 7 of them, in date order. [] for a single day."""
+    out, seen = [], set()
+    for d in (data.get('days') or [])[:MAX_PLAN_DAYS]:
+        if not isinstance(d, dict) or not _DATE.match(str(d.get('date') or '')) or d['date'] in seen:
+            continue
+        seen.add(d['date'])
+        out.append({'date': d['date'], 'label': ' '.join(str(d.get('label') or d['date']).split())[:40],
+                    'stops': day_stops({'stops': d.get('stops')})})
+    return sorted(out, key=lambda d: d['date']) if len(out) >= 2 else []
+
+
+def plan_stretch(data, days):
+    """Plan My Day over a stretch of days (a trip, a work week). Ella first picks a small capsule for the whole stretch,
+    then every day is planned from it at the same time, so the days work together and there's a packing list.
+    Each day is one free look: the route counted the first, the rest are counted here."""
+    import pro
+    from concurrent.futures import ThreadPoolExecutor
+    extra = []
+    for _ in range(len(days) - 1):
+        t = pro.reserve_look()
+        if not t.get('ok'):
+            for x in extra:
+                pro.refund_look(x)
+            return jsonify({'error': f"A {len(days)}-day plan uses {len(days)} looks, and you don't have that many left "
+                                     f"today. Plan fewer days, or go Pro for more."}), 409
+        extra.append(t)
+    data['schedule'] = ' | '.join(f"{d['label']}: " + '; '.join(st['what'] for st in d['stops']) for d in days)[:1500]
+    ctx = _plan_context(data)
+    tier_rule, wear_line = budget_and_wear(data, ctx['budget'], ctx['price_guide'])
+    city = ' '.join(str(data.get('city') or '').split())[:60]
+    notes = ' '.join(str(data.get('notes') or '').split())[:300]
+    rng = 'the men’s range' if ctx['gender'] == 'men' else 'the women’s range'
+    overview = '\n'.join(f"- {d['label']}: " + ('; '.join(f"{st['time'] + ' ' if st['time'] else ''}{st['what']}" for st in d['stops'])
+                                                  or 'nothing planned yet') for d in days)
+
+    def ask(prompt, max_tokens):
+        m = client.messages.create(model=STYLE_MODEL, max_tokens=max_tokens, messages=[{'role': 'user', 'content': prompt}])
+        return json.loads(_strip_fences(m.content[0].text.strip()))
+
+    try:
+        cap = ask(f"""You are Ella, a Pinterest-level personal stylist and personal shopper.
+
+The shopper has {len(days)} days{(' in ' + city) if city else ''}:
+{overview}{(chr(10) + 'Also: ' + notes) if notes else ''}
+
+Pick their capsule for these days: 6 to 9 real pieces that mix and match across them (bottoms, a layer, shoes, a bag, easy basics), in one palette, so they own or pack less. Every piece from {rng}.
+Budget tier (strict, for every piece): {tier_rule}
+Western or Indian wear: {wear_line}
+Brands to draw on: {ctx['brands']}
+Currency: {ctx['currency']} (about {ctx['price_guide']} a piece){ctx['region_note']}
+Never mention a search engine, checking, listings or estimates. Prices are the currency symbol and a number.
+
+Return ONLY valid JSON:
+{{"title": "a chic title for these days", "palette": "the palette in a few words",
+  "capsule": [{{"category": "category", "name": "exact product name", "brand": "brand", "store": "bare domain like zara.com", "price": "price with the currency symbol"}}]}}""", 1500)
+        pieces = [c for c in (cap.get('capsule') or []) if isinstance(c, dict) and c.get('name')][:9]
+    except Exception as e:
+        for x in extra:
+            pro.refund_look(x)
+        print('[plan] capsule failed:', repr(e)[:200])
+        return jsonify({'error': 'Ella hit a snag planning these days. Try again.'}), 500
+    capsule_block = ("THE CAPSULE for these days (reuse these exact pieces, same name and brand, across the days, so they pack less):\n"
+                     + '\n'.join(f"- {c.get('category', '')}: {c['name']} ({c.get('brand', '')}, {c.get('price', '')})" for c in pieces)
+                     + f"\nPalette: {cap.get('palette', '')}\nBuild every look mostly from the capsule, with at most 2 new pieces a look, "
+                       "and never the same outfit as another day. Mention a capsule piece by its exact name and brand.\n\n")
+
+    def one_day(d):
+        stops = d['stops'] or [{'time': '', 'what': 'No plans yet: an easy day out'}]
+        sched = '; '.join(f"{st['time']} {st['what']}".strip() for st in stops)
+        prompt = _day_prompt(data, ctx, stops, sched, d['label'], capsule=capsule_block)
+        for attempt in (1, 2):
+            try:
+                look = ask(prompt, 3000)
+                if look.get('looks'):
+                    return dict(d, looks=look['looks'][:4], day_title=look.get('day_title', ''))
+            except Exception as e:
+                print(f"[plan] {d['date']} try {attempt} failed:", repr(e)[:160])
+        return dict(d, looks=[], failed=True)
+
+    with ThreadPoolExecutor(max_workers=len(days)) as pool:
+        planned = list(pool.map(one_day, days))
+    failed = [d for d in planned if d.get('failed')]
+    for x in extra[:len(failed)]:
+        pro.refund_look(x)                 # a day Ella couldn't plan isn't counted
+    if len(failed) == len(planned):
+        return jsonify({'error': 'Ella hit a snag planning these days. Try again.'}), 500
+    return jsonify({'day_title': cap.get('title') or 'Your days', 'palette': cap.get('palette', ''), 'capsule': pieces, 'days': planned})
+
+
+@app.route('/api/plan-day', methods=['POST'])
+def plan_day():
+    """Plan My Day: one day's coordinated looks, or a stretch of days (plan_stretch)."""
+    data = request.json or {}
+    days = plan_days(data)
+    if len(days) >= 2:
+        return plan_stretch(data, days)
+    stops = day_stops(data)
+    schedule = ' '.join(str(data.get('schedule') or '').split())[:600] or '; '.join(
+        f"{st['time']} {st['what']}".strip() for st in stops)
+    if not schedule:
+        return jsonify({'error': 'Add at least one thing you have on that day.'}), 400
+    data['schedule'] = schedule
+    ctx = _plan_context(data)
+    when = ' '.join(str(data.get('day_label') or '').split())[:40]
+    prompt = _day_prompt(data, ctx, stops, schedule, when)
 
     try:
         message = create_unique(client, data, prompt, 3000, kind='day')
@@ -1485,24 +1599,26 @@ def _ics_fold(line):
     return '\r\n'.join(out)
 
 
-@app.route('/api/plan-day/ics')
-def plan_day_ics():
-    """The day's looks as calendar events. Everything is in the link the app made (base64 JSON:
-    {"d": "2026-12-28", "e": [{"t": title, "s": "08:00", "e": "11:00", "n": notes}]}); nothing is stored.
+_ICS = {}                       # token -> (made at, calendar text): a calendar file waits here 30 minutes, then goes
+_ICS_LOCK = threading.Lock()
+
+
+def _ics_calendar(events, default_day=''):
+    """Calendar text for the looks: [{"d": "2026-12-28", "t": title, "s": "08:00", "e": "11:00", "n": notes}].
     Times are local ("floating"), so each event lands at that time wherever the phone is."""
     import uuid
     from datetime import datetime, timezone
-    try:
-        raw = str(request.args.get('p') or '')[:12000]
-        doc = json.loads(base64.urlsafe_b64decode(raw + '=' * (-len(raw) % 4)).decode('utf-8'))
-        day = datetime.strptime(str(doc.get('d') or ''), '%Y-%m-%d')
-        events = [e for e in (doc.get('e') or [])[:8] if isinstance(e, dict)]
-    except Exception:
-        return 'That calendar link is broken. Try Add to calendar again.', 400
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//E&L//Plan My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
-    for e in events:
-        s_, e_ = str(e.get('s') or ''), str(e.get('e') or '')
+    n = 0
+    for e in events[:40]:
+        if not isinstance(e, dict):
+            continue
+        d, s_, e_ = str(e.get('d') or default_day), str(e.get('s') or ''), str(e.get('e') or '')
+        try:
+            day = datetime.strptime(d, '%Y-%m-%d')
+        except ValueError:
+            continue
         if not _HHMM.match(s_):
             continue
         if not _HHMM.match(e_) or e_ <= s_:
@@ -1513,10 +1629,38 @@ def plan_day_ics():
                   'SUMMARY:' + _ics_text('👗 ' + str(e.get('t') or 'Your look'), 120),
                   'DESCRIPTION:' + _ics_text(str(e.get('n') or '') + '\n\nStyled by Ella on E&L', 1500),
                   'END:VEVENT']
+        n += 1
     lines.append('END:VCALENDAR')
-    body = '\r\n'.join(_ics_fold(l) for l in lines) + '\r\n'
-    return app.response_class(body, mimetype='text/calendar', headers={
-        'Content-Disposition': 'attachment; filename="E-and-L-day.ics"', 'Cache-Control': 'no-store'})
+    return ('\r\n'.join(_ics_fold(l) for l in lines) + '\r\n') if n else ''
+
+
+@app.route('/api/plan-day/ics', methods=['POST'])
+def plan_day_ics_make():
+    """Makes the calendar file for "Add to calendar" and answers with its short address. Nothing is kept past 30 min."""
+    import secrets
+    body = request.get_json(silent=True) or {}
+    text = _ics_calendar(body.get('events') or [])
+    if not text:
+        return jsonify({'error': 'Nothing to add to the calendar.'}), 400
+    token = secrets.token_urlsafe(16)
+    now = time.time()
+    with _ICS_LOCK:
+        for k in [k for k, (t, _) in _ICS.items() if now - t > 1800]:
+            _ICS.pop(k, None)
+        while len(_ICS) >= 300:
+            _ICS.pop(next(iter(_ICS)))
+        _ICS[token] = (now, text)
+    return jsonify({'url': f'/api/plan-day/ics/{token}.ics'})
+
+
+@app.route('/api/plan-day/ics/<token>.ics')
+def plan_day_ics(token):
+    with _ICS_LOCK:
+        got = _ICS.get(token)
+    if not got or time.time() - got[0] > 1800:
+        return 'That calendar file has expired. Tap Add to calendar again.', 404
+    return app.response_class(got[1], mimetype='text/calendar', headers={
+        'Content-Disposition': 'attachment; filename="E-and-L-looks.ics"', 'Cache-Control': 'no-store'})
 
 
 @app.route('/api/restyle', methods=['POST'])
