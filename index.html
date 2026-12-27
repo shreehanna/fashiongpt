@@ -2723,7 +2723,7 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
       <div class="tour-ctrl">
         <div class="tour-dots" id="tour-dots" aria-hidden="true"></div>
         <div class="tour-btns">
-          <button type="button" id="tour-sound" onclick="tourSound()" aria-label="Sound">🔊</button>
+
           <button type="button" onclick="tourStep(-1)" aria-label="Back">‹</button>
           <button type="button" id="tour-next" onclick="tourStep(1)">Next ›</button>
           <button type="button" onclick="endTour()">Skip</button>
@@ -6160,22 +6160,9 @@ function shortNote(text) {
   const s = (text || '').match(/[^.!?]+[.!?]+/g);
   return s ? s.slice(0, 2).map(x => x.trim()).join(' ') : (text || '');
 }
-async function stylistSpeak(text, who = activeStylist) {
-  if (!text || who !== activeStylist) return;
-  try {
-    const res = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text.slice(0, 400), stylist: who })
-    });
-    if (!res.ok) return;
-    const url = URL.createObjectURL(await res.blob());
-    ellaAudio.pause();
-    if (ellaAudio.src.startsWith('blob:')) URL.revokeObjectURL(ellaAudio.src);
-    ellaAudio.src = url;
-    await ellaAudio.play();
-  } catch (e) { /* voice is a nice-to-have */ }
-}
+// Ella and Léon don't speak out loud any more: their lines are on screen (bubbles, notes, the tour) instead.
+// Kept as a no-op so every place that "says" a line still works. JARVIS keeps his own voice (jvuSay).
+async function stylistSpeak() {}
 
 function stylistName() { return activeStylist === 'leon' ? 'Léon' : 'Ella'; }
 
@@ -7919,11 +7906,6 @@ function renderEdit() {
     return;
   }
   lsSet('el_edit_seen', st.sunday); renderTodayRow();
-  // Listen: for anyone who won't read it (they can scroll the photos and the outfit while Ella talks)
-  const listen = document.createElement('div'); listen.className = 'story-listen';
-  const play = document.createElement('button'); play.type = 'button'; play.className = 'btn-secondary btn-small'; play.textContent = '🔊 Ella reads it to you';
-  play.onclick = () => toggleStoryAudio(play);
-  listen.appendChild(play); box.appendChild(listen);
   // The reports' own photos of the star: shown from the news sites, each credited and linked to its report. A photo
   // that won't load just isn't there.
   const photos = (st.photos || (st.photo ? [st.photo] : [])).filter(ph => /^https:\/\//.test(ph.url || '') && /^https:\/\//.test(ph.link || ''));
@@ -8136,7 +8118,7 @@ const TOUR = [
   { el: '#screen-landing [data-go="edit"]', line: () => 'Every Sunday: the story of the fit everyone\u2019s talking about, and where to get it.' },
   { line: () => 'That’s me! So, what are we wearing today?', end: true },
 ];
-const tour = { i: 0, timer: null, typer: null, on: false, sound: lsGet('el_tour_sound', true) };
+const tour = { i: 0, timer: null, typer: null, on: false, sound: false };   // read, not spoken
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tourTarget(st) {
@@ -8151,7 +8133,6 @@ function openTour() {
   const guide = document.getElementById('tour-guide');
   const pick = activeStylist === 'leon' ? 'leon' : 'ella';
   guide.innerHTML = `<div class="rig rig-${pick} is-hovering" role="img" aria-label="${who}"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div>`;
-  document.getElementById('tour-sound').textContent = tour.sound ? '🔊' : '🔇';
   document.getElementById('tour').classList.add('active');
   Object.values(sky.els).forEach(f => f.classList.toggle('is-hidden', f.dataset.who === pick));
   tour.on = true;
@@ -8174,10 +8155,7 @@ function tourStep(d) {
   if (next >= 0) tourGo(next, d);
 }
 function tourSound() {
-  tour.sound = !tour.sound;
-  lsSet('el_tour_sound', tour.sound);
-  document.getElementById('tour-sound').textContent = tour.sound ? '🔊' : '🔇';
-  if (!tour.sound) { try { ellaAudio.pause(); } catch (e) {} }
+  tour.sound = false;
 }
 async function tourGo(i, dir) {
   // a stop whose button isn't on screen right now (hidden, not set up) is skipped

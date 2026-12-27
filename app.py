@@ -2047,6 +2047,8 @@ def _tts_allowed(ip):
 def tts():
     key = os.environ.get('ELEVENLABS_API_KEY')
     body = request.get_json(silent=True) or {}
+    if body.get('stylist') != 'jarvis':        # Ella and Léon don't speak any more; a page from before this gets silence
+        return ('', 204)
     who = body.get('stylist') if body.get('stylist') in VOICES else 'ella'
     voice = VOICES[who]
     voice_id = os.environ.get(voice['env']) or voice['default']
