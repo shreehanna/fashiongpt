@@ -6029,7 +6029,7 @@ function renderOwnerHealth() {
     row.append(top, text);
     if (h.level !== 'off') {
       const form = document.createElement('div'); form.className = 'oh-form';
-      if (h.unit !== 'chars') {
+      if (h.unit !== 'chars' && h.unit !== 'none' && !(ME.health[0] && ME.health[0].level === 'out')) {
         const input = document.createElement('input');
         input.id = 'oh-bal-' + h.id; input.inputMode = 'decimal'; input.autocomplete = 'off';
         input.placeholder = h.unit === 'usd' ? 'New balance in $' : 'Credits you have';
@@ -6040,7 +6040,7 @@ function renderOwnerHealth() {
         form.append(input, save);
       }
       const link = document.createElement('a'); link.className = 'oh-link'; link.href = h.link; link.target = '_blank'; link.rel = 'noopener';
-      link.textContent = 'Top up ↗';
+      link.textContent = h.id === 'database' ? 'Open Neon ↗' : 'Top up ↗';
       form.append(link);
       row.append(form);
     }

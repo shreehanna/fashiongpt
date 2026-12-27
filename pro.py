@@ -246,6 +246,25 @@ def db(sql, params=(), one=False, many=False):
                 raise
 
 
+def db_problem(e):
+    """What's wrong with the database, in words for the owner."""
+    msg = str(e)
+    if 'exceeded the quota' in msg or 'quota' in msg.lower():
+        return ("The database (Neon) is switched off: it used up its free plan's monthly limit. Upgrade Neon to "
+                "the Launch plan to switch it back on now, or it comes back when Neon's month resets.")
+    return "The database (Neon) isn't answering right now. Check console.neon.tech."
+
+
+def db_check():
+    """(True, '') when the database answers, else (False, why)."""
+    try:
+        db('SELECT 1', one=True)
+        return True, ''
+    except Exception as e:
+        print('[pro] database check failed:', repr(e)[:200])
+        return False, db_problem(e)
+
+
 def kv_get(k):
     row = db('SELECT v FROM el_kv WHERE k = %s', (k,), one=True)
     return row[0] if row else None

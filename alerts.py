@@ -504,12 +504,21 @@ def search_result(r):
 
 # ── What the owner sees ───────────────────────────────────────────────────────
 def status():
-    out = []
+    from pro import db_check
+    up, why = db_check()
+    # the database first: everything below (saved balances, alerts), sign-in and Pro live in it
+    out = [{'id': 'database', 'name': 'Database', 'what': 'Neon: accounts, Pro, saved looks, stats', 'unit': 'none',
+            'link': 'https://console.neon.tech', 'level': 'ok' if up else 'out',
+            'text': why if not up else '', 'note': 'Working.', 'left': None, 'balance': None}]
     for svc, s in SERVICES.items():
         row = {'id': svc, 'name': s['name'], 'what': s['what'], 'unit': s['unit'], 'link': s['link'],
                'level': 'ok', 'text': '', 'left': None, 'balance': None}
         if not env(s['env']):
             row.update(level='off', text='Not set up')
+            out.append(row)
+            continue
+        if not up:                     # nothing saved can be read: say so, rather than an empty list
+            row.update(note="Can't read its saved balance while the database is down.")
             out.append(row)
             continue
         a = _get('alert:' + svc) or {}

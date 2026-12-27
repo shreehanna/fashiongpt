@@ -840,6 +840,15 @@ def _owner_only():
 def owner_stats():
     if not _owner_only():
         return jsonify({'error': 'not found'}), 404
+    try:
+        return _owner_stats()
+    except Exception as e:             # the database is down: say why, not "something went wrong"
+        from pro import db_problem
+        print('[growth] stats failed:', repr(e)[:200])
+        return jsonify({'error': db_problem(e)}), 503
+
+
+def _owner_stats():
     days = [(datetime.now(IST) - timedelta(days=i)).strftime('%Y-%m-%d') for i in range(14)]
     cutoff = days[-1]
     events = {}

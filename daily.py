@@ -509,9 +509,14 @@ def owner_content():
     if not owner_request():
         return jsonify({'error': 'not found'}), 404
     from growth import challenge_theme
-    picks = [dict(p, has_shot=bool(kv_get('reel:shot:' + p['id']))) for p in reel_picks()]
-    return jsonify({'characters': characters(), 'reels': picks, 'youtube': bool(env('YOUTUBE_API_KEY')),
-                    'challenge': challenge_theme(), 'series': SERIES})
+    try:
+        picks = [dict(p, has_shot=bool(kv_get('reel:shot:' + p['id']))) for p in reel_picks()]
+        return jsonify({'characters': characters(), 'reels': picks, 'youtube': bool(env('YOUTUBE_API_KEY')),
+                        'challenge': challenge_theme(), 'series': SERIES})
+    except Exception as e:             # the database is down: say why, not "something went wrong"
+        from pro import db_problem
+        print('[daily] owner content failed:', repr(e)[:200])
+        return jsonify({'error': db_problem(e)}), 503
 
 
 @bp.post('/api/owner/characters')
