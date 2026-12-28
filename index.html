@@ -35,6 +35,12 @@
     if (m) m.setAttribute('content', BAR[world]);
   }
   apply(w);
+  // the picker has its own sunset, so the phone's bar matches it while the picker is open
+  window.setPickerBar = function (on) {
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', on ? '#EFD3C8' : BAR[window.getWorld()]);
+  };
+  if (document.documentElement.classList.contains('pick-world')) window.setPickerBar(true);
   window.EL_WORLDS = THEME;
   window.applyWorld = function (world) {
     if (!THEME[world]) return;
@@ -2219,6 +2225,20 @@ html.pick-world #screen-world { display: flex; }
 .world-card[data-world="y2k"] .wc-vibe { font-family: 'Montserrat', Arial, sans-serif; color: #FF8CC6; }
 @media (min-width: 760px) { .world-grid .world-card:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 150px; } }
 .world-back { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 0; }
+/* Before a world is chosen, and whenever the picker is open: a pastel sunset over the sea that belongs to no world,
+   with its own dusky-rose type so it reads the same whichever world they're coming from */
+:root.pick-world body, :root.at-worlds body { background: #EBCFC4; }
+:root.pick-world body::before, :root.at-worlds body::before {
+  background: url("/art/bg-picker-landscape.webp?v=1") center 64% / cover no-repeat #EBCFC4; filter: none;
+}
+@media (max-aspect-ratio: 1/1) { :root.pick-world body::before, :root.at-worlds body::before { background-position: 18% center; } }
+:root.pick-world body::after, :root.at-worlds body::after { background: linear-gradient(180deg, rgba(255,236,228,0.3), rgba(255,236,228,0) 45%); }
+#screen-world { text-shadow: 0 0 2px rgba(255,236,228,0.9), 0 0 16px rgba(255,236,228,0.75); }
+#screen-world .landing-eyebrow { color: #6B4E58; font-family: 'Raleway', system-ui, sans-serif; }
+#screen-world .world-title { font-family: 'Cormorant Garamond', Georgia, serif; color: #33222A; }
+#screen-world .world-title em { color: #A8475F; font-style: italic; }
+#screen-world .world-sub { color: #5C4650; font-family: 'Raleway', system-ui, sans-serif; font-weight: 500; }
+#screen-world .world-back { color: #33222A; font-family: 'Raleway', system-ui, sans-serif; }
 [data-theme="dark"] body { background: var(--dark-bg);
   text-shadow: 0 0 2px rgba(var(--night),1), 0 0 8px rgba(var(--night),0.95), 0 0 18px rgba(var(--night),0.9), 0 0 30px rgba(var(--night),0.7); }
 [data-theme="dark"] body::before { background-color: var(--dark-bg); filter: var(--bg-filter-dark); }
@@ -3588,6 +3608,9 @@ function goTo(screenId) {
   if (screenId !== 'screen-owner' && typeof jarvisClose === 'function') jarvisClose();   // the mic is only ever on in owner tools
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
+  const atWorlds = screenId === 'screen-world';
+  document.documentElement.classList.toggle('at-worlds', atWorlds);
+  if (window.setPickerBar) setPickerBar(atWorlds);
   window.scrollTo(0, 0);
   endFlight();
   try { skyRun(screenId === 'screen-landing'); sideRun(); } catch (e) {}
