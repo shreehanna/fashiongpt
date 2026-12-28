@@ -491,16 +491,24 @@ body {
 }
 .gen-fairy .rig { height: 230px; --flap-speed: 0.7s; }
 .gen-title { font-family: var(--serif); font-size: 32px; font-weight: 300; margin-bottom: 8px; }
-/* Y2K: while Ella works from her own closet, we see her in it (a slow push in toward her on the ladder) */
-.gen-scene { position: relative; width: min(100%, 560px); aspect-ratio: 1280 / 744; margin: 0 auto 22px; overflow: hidden;
-  border-radius: var(--r-lg); box-shadow: 0 0 0 1px rgba(var(--metal-hi),0.45), 0 18px 48px rgba(var(--glow),0.28); }
+/* Y2K: while Ella works from her own closet, the whole page is her closet (a slow push in toward her on the ladder),
+   with the words over the foot of it */
+.gen-scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .gen-scene[hidden] { display: none; }
-.gen-scene img { display: block; width: 100%; height: 100%; object-fit: cover; transform-origin: 28% 36%; animation: scene-drift 10s ease-in-out infinite alternate; }
-.gen-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 62%, rgba(var(--night),0.32)); }
-@keyframes scene-drift { from { transform: scale(1); } to { transform: scale(1.14); } }
+.gen-scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform-origin: 28% 40%;
+  animation: scene-drift 10s ease-in-out infinite alternate; }
+@media (max-aspect-ratio: 1/1) { .gen-scene img { object-position: 27% center; } }
+.gen-scene::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(var(--night),0.3) 0%, rgba(var(--night),0) 22%, rgba(var(--night),0) 52%, rgba(var(--night),0.88) 100%); }
+@keyframes scene-drift { from { transform: scale(1); } to { transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .gen-scene img { animation: none; } }
-@media (max-width: 560px) { .gen-scene { aspect-ratio: 4 / 3.4; } .gen-scene img { object-position: 22% center; } }
+#screen-generating.has-scene { justify-content: flex-end; padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+#screen-generating.has-scene > :not(.gen-scene) { position: relative; z-index: 1; }
+@media (min-aspect-ratio: 1/1) {      /* wide screens: the words sit bottom-right, clear of the dog on the carpet */
+  #screen-generating.has-scene { align-items: flex-end; text-align: right; padding-right: max(5vw, 24px); }
+  .gen-scene::after { background: linear-gradient(180deg, rgba(var(--night),0.3), rgba(var(--night),0) 22%),
+    radial-gradient(ellipse 48% 40% at 100% 100%, rgba(var(--night),0.85), rgba(var(--night),0)); }
+}
 .gen-sub { font-size: 14px; color: var(--fg2); }
 .gen-dots span {
   display: inline-block; width: 6px; height: 6px;
@@ -3635,6 +3643,7 @@ function goTo(screenId) {
     const scene = !leon && getWorld() === 'y2k' && state.source !== 'mine';
     if (scene) primeClosetScene();
     document.getElementById('gen-scene').hidden = !scene;
+    document.getElementById('screen-generating').classList.toggle('has-scene', scene);
     document.querySelector('#screen-generating .gen-fairy').style.display = scene ? 'none' : '';
     document.getElementById('gen-title').textContent = leon ? 'Léon is on it' : scene ? 'Ella is digging through her closet' : 'Ella is working her magic';
     const lines = LOADING_LINES[activeStylist] || LOADING_LINES.ella;
