@@ -491,6 +491,16 @@ body {
 }
 .gen-fairy .rig { height: 230px; --flap-speed: 0.7s; }
 .gen-title { font-family: var(--serif); font-size: 32px; font-weight: 300; margin-bottom: 8px; }
+/* Y2K: while Ella works from her own closet, we see her in it (a slow push in toward her on the ladder) */
+.gen-scene { position: relative; width: min(100%, 560px); aspect-ratio: 1280 / 744; margin: 0 auto 22px; overflow: hidden;
+  border-radius: var(--r-lg); box-shadow: 0 0 0 1px rgba(var(--metal-hi),0.45), 0 18px 48px rgba(var(--glow),0.28); }
+.gen-scene[hidden] { display: none; }
+.gen-scene img { display: block; width: 100%; height: 100%; object-fit: cover; transform-origin: 28% 36%; animation: scene-drift 10s ease-in-out infinite alternate; }
+.gen-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 62%, rgba(var(--night),0.32)); }
+@keyframes scene-drift { from { transform: scale(1); } to { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .gen-scene img { animation: none; } }
+@media (max-width: 560px) { .gen-scene { aspect-ratio: 4 / 3.4; } .gen-scene img { object-position: 22% center; } }
 .gen-sub { font-size: 14px; color: var(--fg2); }
 .gen-dots span {
   display: inline-block; width: 6px; height: 6px;
@@ -2746,6 +2756,7 @@ html.pick-world #screen-world { display: flex; }
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-generating" class="screen">
   <div class="gen-fairy"><div class="rig rig-ella" id="gen-rig-ella" role="img" aria-label="Ella"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div><div class="rig rig-leon" id="gen-rig-leon" role="img" aria-label="Léon" hidden><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div></div>
+  <div class="gen-scene" id="gen-scene" hidden><img alt="Ella up the ladder in her closet, pulling pieces for your look" data-src="/art/ella-y2k-closet.webp?v=1" decoding="async"></div>
   <h2 class="gen-title" id="gen-title">Ella is working her magic</h2>
   <p class="gen-sub" id="gen-message">Building your look for <span id="gen-occasion-label"></span>…</p>
   <div class="gen-dots mt16"><span></span><span></span><span></span></div>
@@ -3609,6 +3620,7 @@ function goTo(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
   const atWorlds = screenId === 'screen-world';
+  if (screenId === 'screen-landing' && getWorld() === 'y2k') primeClosetScene();
   document.documentElement.classList.toggle('at-worlds', atWorlds);
   if (window.setPickerBar) setPickerBar(atWorlds);
   window.scrollTo(0, 0);
@@ -3619,12 +3631,22 @@ function goTo(screenId) {
     const leon = activeStylist === 'leon';
     document.getElementById('gen-rig-ella').hidden = leon;
     document.getElementById('gen-rig-leon').hidden = !leon;
-    document.getElementById('gen-title').textContent = leon ? 'Léon is on it' : 'Ella is working her magic';
+    // Y2K, Ella, from her closet: the scene of her in it instead of her standing figure
+    const scene = !leon && getWorld() === 'y2k' && state.source !== 'mine';
+    if (scene) primeClosetScene();
+    document.getElementById('gen-scene').hidden = !scene;
+    document.querySelector('#screen-generating .gen-fairy').style.display = scene ? 'none' : '';
+    document.getElementById('gen-title').textContent = leon ? 'Léon is on it' : scene ? 'Ella is digging through her closet' : 'Ella is working her magic';
     const lines = LOADING_LINES[activeStylist] || LOADING_LINES.ella;
     stylistSpeak(lines[Math.floor(Math.random() * lines.length)]);
   }
 }
 function goToLanding() { goTo('screen-landing'); }
+// fetched only in Y2K, ahead of the first look, so it's already there when the loading screen opens
+function primeClosetScene() {
+  const im = document.querySelector('#gen-scene img');
+  if (im && !im.getAttribute('src')) im.src = im.dataset.src;
+}
 // After the front page: who we're styling, where they shop, which stylist. Always asked before a styling
 // session; for every other feature only the first time (then remembered, and changeable here any time).
 let whoNext = null;
