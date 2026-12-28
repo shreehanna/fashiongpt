@@ -491,19 +491,25 @@ body {
 }
 .gen-fairy .rig { height: 230px; --flap-speed: 0.7s; }
 .gen-title { font-family: var(--serif); font-size: 32px; font-weight: 300; margin-bottom: 8px; }
-/* Y2K: while Ella works from her own closet, the whole page is her closet (a slow push in toward her on the ladder),
+/* While Ella works from her own closet, the whole page is her closet (a slow push in toward her),
    with the words over the foot of it */
 .gen-scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .gen-scene[hidden] { display: none; }
 .gen-scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform-origin: 28% 40%;
   animation: scene-drift 10s ease-in-out infinite alternate; }
-@media (max-aspect-ratio: 1/1) { .gen-scene img { object-position: 27% center; } }
+@media (max-aspect-ratio: 1/1) { .gen-scene img { object-position: var(--scene-x, 20%) center; } }   /* phones: framed on Ella */
+:root[data-world="y2k"] .gen-scene { --scene-x: 14%; }
+:root[data-world="oldmoney"] .gen-scene { --scene-x: 23%; }
+:root[data-world="grunge"] .gen-scene { --scene-x: 21%; }
+:root[data-world="clean"] .gen-scene { --scene-x: 20%; }
 .gen-scene::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(var(--night),0.3) 0%, rgba(var(--night),0) 22%, rgba(var(--night),0) 52%, rgba(var(--night),0.88) 100%); }
 @keyframes scene-drift { from { transform: scale(1); } to { transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .gen-scene img { animation: none; } }
 #screen-generating.has-scene { justify-content: flex-end; padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
 #screen-generating.has-scene > :not(.gen-scene) { position: relative; z-index: 1; }
+#screen-generating.has-scene .gen-title { color: #FFF6F0; text-shadow: 0 1px 14px rgba(0,0,0,0.65), 0 0 2px rgba(0,0,0,0.5); }
+#screen-generating.has-scene .gen-sub { color: rgba(255,246,240,0.9); text-shadow: 0 1px 8px rgba(0,0,0,0.7); }
 @media (min-aspect-ratio: 1/1) {      /* wide screens: the words sit bottom-right, clear of the dog on the carpet */
   #screen-generating.has-scene { align-items: flex-end; text-align: right; padding-right: max(5vw, 24px); }
   .gen-scene::after { background: linear-gradient(180deg, rgba(var(--night),0.3), rgba(var(--night),0) 22%),
@@ -2764,7 +2770,7 @@ html.pick-world #screen-world { display: flex; }
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-generating" class="screen">
   <div class="gen-fairy"><div class="rig rig-ella" id="gen-rig-ella" role="img" aria-label="Ella"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div><div class="rig rig-leon" id="gen-rig-leon" role="img" aria-label="Léon" hidden><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div></div>
-  <div class="gen-scene" id="gen-scene" hidden><img alt="Ella up the ladder in her closet, pulling pieces for your look" data-src="/art/ella-y2k-closet.webp?v=1" decoding="async"></div>
+  <div class="gen-scene" id="gen-scene" hidden><img alt="Ella in her closet, pulling pieces for your look" decoding="async"></div>
   <h2 class="gen-title" id="gen-title">Ella is working her magic</h2>
   <p class="gen-sub" id="gen-message">Building your look for <span id="gen-occasion-label"></span>…</p>
   <div class="gen-dots mt16"><span></span><span></span><span></span></div>
@@ -3628,7 +3634,7 @@ function goTo(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
   const atWorlds = screenId === 'screen-world';
-  if (screenId === 'screen-landing' && getWorld() === 'y2k') primeClosetScene();
+  if (screenId === 'screen-landing' && CLOSET_SCENES[getWorld()]) primeClosetScene();
   document.documentElement.classList.toggle('at-worlds', atWorlds);
   if (window.setPickerBar) setPickerBar(atWorlds);
   window.scrollTo(0, 0);
@@ -3639,8 +3645,8 @@ function goTo(screenId) {
     const leon = activeStylist === 'leon';
     document.getElementById('gen-rig-ella').hidden = leon;
     document.getElementById('gen-rig-leon').hidden = !leon;
-    // Y2K, Ella, from her closet: the scene of her in it instead of her standing figure
-    const scene = !leon && getWorld() === 'y2k' && state.source !== 'mine';
+    // Ella, from her closet, in a world that has her closet scene: the scene instead of her standing figure
+    const scene = !leon && CLOSET_SCENES[getWorld()] && state.source !== 'mine';
     if (scene) primeClosetScene();
     document.getElementById('gen-scene').hidden = !scene;
     document.getElementById('screen-generating').classList.toggle('has-scene', scene);
@@ -3652,9 +3658,14 @@ function goTo(screenId) {
 }
 function goToLanding() { goTo('screen-landing'); }
 // fetched only in Y2K, ahead of the first look, so it's already there when the loading screen opens
+// Ella in her closet, one scene per world (Fairytale keeps her standing figure). Fetched only for the world they're in,
+// ahead of the first look, so it's already there when the loading screen opens.
+const CLOSET_SCENES = { y2k: 1, clean: 1, oldmoney: 1, grunge: 1 };
 function primeClosetScene() {
-  const im = document.querySelector('#gen-scene img');
-  if (im && !im.getAttribute('src')) im.src = im.dataset.src;
+  const im = document.querySelector('#gen-scene img'), w = getWorld();
+  if (!im || !CLOSET_SCENES[w]) return;
+  const want = `/art/ella-${w}-closet.webp?v=2`;
+  if (im.getAttribute('src') !== want) im.src = want;
 }
 // After the front page: who we're styling, where they shop, which stylist. Always asked before a styling
 // session; for every other feature only the first time (then remembered, and changeable here any time).
