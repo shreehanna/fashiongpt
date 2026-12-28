@@ -502,6 +502,7 @@ body {
 :root[data-world="oldmoney"] .gen-scene { --scene-x: 23%; }
 :root[data-world="grunge"] .gen-scene { --scene-x: 21%; }
 :root[data-world="clean"] .gen-scene { --scene-x: 20%; }
+#gen-scene[data-who="leon"] { --scene-x: 22%; }   /* Léon stands in the same spot in all four, with the koala beside him */
 .gen-scene::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(var(--night),0.3) 0%, rgba(var(--night),0) 22%, rgba(var(--night),0) 52%, rgba(var(--night),0.88) 100%); }
 @keyframes scene-drift { from { transform: scale(1); } to { transform: scale(1.1); } }
@@ -3634,7 +3635,7 @@ function goTo(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
   const atWorlds = screenId === 'screen-world';
-  if (screenId === 'screen-landing' && CLOSET_SCENES[getWorld()]) primeClosetScene();
+  if (screenId === 'screen-landing') primeClosetScene();
   document.documentElement.classList.toggle('at-worlds', atWorlds);
   if (window.setPickerBar) setPickerBar(atWorlds);
   window.scrollTo(0, 0);
@@ -3645,13 +3646,14 @@ function goTo(screenId) {
     const leon = activeStylist === 'leon';
     document.getElementById('gen-rig-ella').hidden = leon;
     document.getElementById('gen-rig-leon').hidden = !leon;
-    // Ella, from her closet, in a world that has her closet scene: the scene instead of her standing figure
-    const scene = !leon && CLOSET_SCENES[getWorld()] && state.source !== 'mine';
-    if (scene) primeClosetScene();
+    // the stylist, from their own closet, in a world that has their closet scene: the scene instead of their standing figure
+    const scene = hasClosetScene(activeStylist) && state.source !== 'mine';
+    if (scene) primeClosetScene(activeStylist);
     document.getElementById('gen-scene').hidden = !scene;
     document.getElementById('screen-generating').classList.toggle('has-scene', scene);
     document.querySelector('#screen-generating .gen-fairy').style.display = scene ? 'none' : '';
-    document.getElementById('gen-title').textContent = leon ? 'Léon is on it' : scene ? 'Ella is digging through her closet' : 'Ella is working her magic';
+    document.getElementById('gen-title').textContent = scene ? (leon ? 'Léon is digging through his closet' : 'Ella is digging through her closet')
+      : (leon ? 'Léon is on it' : 'Ella is working her magic');
     const lines = LOADING_LINES[activeStylist] || LOADING_LINES.ella;
     stylistSpeak(lines[Math.floor(Math.random() * lines.length)]);
   }
@@ -3660,11 +3662,15 @@ function goToLanding() { goTo('screen-landing'); }
 // fetched only in Y2K, ahead of the first look, so it's already there when the loading screen opens
 // Ella in her closet, one scene per world (Fairytale keeps her standing figure). Fetched only for the world they're in,
 // ahead of the first look, so it's already there when the loading screen opens.
-const CLOSET_SCENES = { y2k: 1, clean: 1, oldmoney: 1, grunge: 1 };
-function primeClosetScene() {
-  const im = document.querySelector('#gen-scene img'), w = getWorld();
-  if (!im || !CLOSET_SCENES[w]) return;
-  const want = `/art/ella-${w}-closet.webp?v=2`;
+const CLOSET_SCENES = { y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
+function hasClosetScene(who) { return (CLOSET_SCENES[getWorld()] || []).includes(who); }
+function primeClosetScene(who) {
+  who = who || activeStylist;
+  const sc = document.getElementById('gen-scene'), im = sc && sc.querySelector('img'), w = getWorld();
+  if (!im || !hasClosetScene(who)) return;
+  sc.dataset.who = who;
+  im.alt = who === 'leon' ? 'Léon in his closet, pulling pieces for your look' : 'Ella in her closet, pulling pieces for your look';
+  const want = `/art/${who}-${w}-closet.webp?v=2`;
   if (im.getAttribute('src') !== want) im.src = want;
 }
 // After the front page: who we're styling, where they shop, which stylist. Always asked before a styling
@@ -6107,6 +6113,7 @@ function applyStylist(name) {
     b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
   });
   window._activeStylist = name;
+  if (typeof primeClosetScene === 'function') primeClosetScene(name);   // their closet scene is ready before the first look
   if (window.side && side.els) Object.entries(side.els).forEach(([w, el]) => el.classList.toggle('is-picked', w === name));
   const who = name === 'ella' ? 'Ella' : 'Léon';
   const sn = document.getElementById('start-name');
