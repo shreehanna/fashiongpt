@@ -19,8 +19,8 @@
 // Each world has one look (light or dark is part of the world). First visit: the world picker comes first, unless
 // they arrived on a link to something (?open=...), which opens in Fairytale and they can change world later.
 (function () {
-  var THEME = { fairytale: 'dark', oldmoney: 'light', clean: 'light', grunge: 'dark' };
-  var BAR = { fairytale: '#130B22', oldmoney: '#EFE3CC', clean: '#F4F4F1', grunge: '#0E0D0C' };
+  var THEME = { fairytale: 'dark', oldmoney: 'light', clean: 'light', grunge: 'dark', y2k: 'dark' };
+  var BAR = { fairytale: '#130B22', oldmoney: '#EFE3CC', clean: '#EDE6DC', grunge: '#0E0D0C', y2k: '#120A10' };
   var w = null;
   try { w = localStorage.getItem('el_world'); } catch (e) {}
   if (!THEME[w]) {
@@ -48,7 +48,7 @@
 })();
 </script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Raleway:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500;600&family=Inter:ital,wght@0,300..700;1,300..700&family=Inter+Tight:ital,wght@0,300..700;1,300..700&family=Special+Elite&family=Archivo+Narrow:ital,wght@0,400..700;1,400..700&family=Pinyon+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Raleway:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500;600&family=Inter:ital,wght@0,300..700;1,300..700&family=Inter+Tight:ital,wght@0,300..700;1,300..700&family=Special+Elite&family=Archivo+Narrow:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Montserrat:ital,wght@0,300..700;1,300..700&family=Pinyon+Script&display=swap">
 
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TDC0X0C9TK"></script>
@@ -2050,22 +2050,22 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
   --serif: 'Bodoni Moda', Didot, 'Bodoni 72', Georgia, serif; --sans: 'Jost', 'Futura', 'Century Gothic', system-ui, sans-serif;
   --r: 2px; --r-lg: 6px;
   --shadow: 0 1px 2px rgba(60,40,15,0.08), 0 10px 28px rgba(60,40,15,0.12);
-  --bg-land: url("/art/bg-oldmoney-landscape.webp?v=1"); --bg-port: var(--bg-land); --bg-pos: center 42%; --bg-pos-port: 62% center;
+  --bg-land: url("/art/bg-oldmoney-portrait.webp?v=1"); --bg-port: var(--bg-land); --bg-pos: center 30%; --bg-pos-port: center top;
 }
 :root[data-world="clean"][data-theme] {
-  --bg: #FAFAF8; --bg2: rgba(250,250,248,0.88); --fg: #141414; --fg2: #474744; --fg3: #73736E;
-  --accent: #141414; --accent-dk: #000000; --red: #141414; --ink: #141414; --border: rgba(20,20,20,0.14); --card: rgba(255,255,255,0.95);
-  --gold: #141414; --gold-ink: #3D3D3A;
-  --paper: 255,255,255; --veil: 250,250,248; --paper2: 246,246,244; --mist: 240,240,238;
-  --shade: 0,0,0; --deep: 20,20,20; --night: 10,10,10; --glass: 24,24,24; --glow: 205,205,200;
-  --metal: 20,20,20; --metal-hi: 70,70,66; --metal-fill: 20,20,20;
-  --on-ink: #FFFFFF; --body-bg: #F4F4F1; --ink-deep: #141414; --dark-bg: #0E0E0E; --dark-solid: #161616; --dark-raise: #2A2A2A;
-  --gold-fill: #141414; --gold-fill-hover: #333333; --gold-soft: #D8D8D4; --on-gold: #FFFFFF; --on-gold-soft: #CFCFCB; --metal-hex: #141414;
+  /* a sunlit reading room: warm greige walls, oak shelves, soft grey knits, washed denim */
+  --bg: #F3EEE7; --bg2: rgba(246,242,236,0.88); --fg: #2A2521; --fg2: #564D45; --fg3: #7C7268;
+  --accent: #7E5E41; --accent-dk: #654a32; --red: #7E5E41; --ink: #2A2521; --border: rgba(42,37,33,0.13); --card: rgba(250,247,242,0.9);
+  --gold: #2A2521; --gold-ink: #7E5E41;
+  --paper: 251,248,243; --veil: 246,241,234; --paper2: 243,238,231; --mist: 236,230,222;
+  --shade: 60,45,30; --deep: 42,37,33; --night: 24,21,18; --glass: 42,37,33; --glow: 205,190,170;
+  --metal: 42,37,33; --metal-hi: 126,94,65; --metal-fill: 42,37,33;
+  --on-ink: #F6F2EC; --body-bg: #EDE6DC; --ink-deep: #2A2521; --dark-bg: #14110E; --dark-solid: #1C1814; --dark-raise: #332C25;
+  --gold-fill: #2A2521; --gold-fill-hover: #3E3630; --gold-soft: #D9CFC2; --on-gold: #F6F2EC; --on-gold-soft: #D2C7B9; --metal-hex: #2A2521;
   --serif: 'Inter Tight', 'Inter', 'Helvetica Neue', Arial, sans-serif; --sans: 'Inter', 'Helvetica Neue', Arial, system-ui, sans-serif;
-  --r: 6px; --r-lg: 10px;
-  --shadow: 0 1px 2px rgba(0,0,0,0.05), 0 8px 24px rgba(0,0,0,0.06);
-  --bg-land: radial-gradient(120% 80% at 50% 0%, #FFFFFF 0%, #F6F6F3 55%, #ECECE8 100%);
-  --bg-port: var(--bg-land); --bg-pos: center; --bg-pos-port: center;
+  --r: 12px; --r-lg: 18px;
+  --shadow: 0 1px 2px rgba(60,45,30,0.06), 0 10px 28px rgba(60,45,30,0.1);
+  --bg-land: url("/art/bg-clean-portrait.webp?v=1"); --bg-port: var(--bg-land); --bg-pos: center 44%; --bg-pos-port: center top;
 }
 :root[data-world="grunge"][data-theme] {
   --bg: #0E0D0C; --bg2: rgba(22,21,19,0.88); --fg: #ECE6DA; --fg2: #C4BCAE; --fg3: #958D80;
@@ -2079,8 +2079,8 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
   --serif: 'Special Elite', 'Courier New', Courier, monospace; --sans: 'Archivo Narrow', 'Arial Narrow', 'Helvetica Neue', sans-serif;
   --r: 0px; --r-lg: 2px;
   --shadow: 0 2px 0 rgba(0,0,0,0.6);
-  --bg-land: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 .84 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(70% 55% at 25% 15%, rgba(150,40,28,0.35), transparent 70%), radial-gradient(60% 50% at 85% 85%, rgba(90,84,74,0.35), transparent 70%), linear-gradient(180deg, #1A1816, #0C0B0A);
-  --bg-port: var(--bg-land); --bg-pos: center; --bg-pos-port: center; --bg-filter-dark: none;
+  --bg-land: url("/art/bg-grunge-portrait.webp?v=1"); --bg-port: var(--bg-land); --bg-pos: center 38%; --bg-pos-port: center top;
+  --bg-filter-dark: brightness(0.72) contrast(1.05) saturate(0.9);
 }
 /* Grunge's own Ella and Léon: no wings, they stand and walk; their faces in the stylist picker */
 :root[data-world="grunge"] .rig-ella { --ratio: 262 / 800; --ella-body: url("/art/ella-grunge-body.webp?v=1"); --ella-wl: none; --ella-wr: none; }
@@ -2098,6 +2098,14 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 :root[data-world="oldmoney"] .sp-leon { background-image: url("/art/leon-oldmoney-face.webp?v=1"); }
 :root[data-world="oldmoney"] .sky-fairy, :root[data-world="oldmoney"] .flyer-bob, :root[data-world="oldmoney"] .gen-fairy,
 :root[data-world="oldmoney"] .tour-guide { filter: drop-shadow(0 10px 14px rgba(60,40,15,0.35)); }
+/* Clean's own Ella and Léon (the reading room): no wings, they stand and walk; their faces in the stylist picker */
+:root[data-world="clean"] .rig-ella { --ratio: 257 / 800; --ella-body: url("/art/ella-clean-body.webp?v=1"); --ella-wl: none; --ella-wr: none; }
+:root[data-world="clean"] .rig-leon { --ratio: 269 / 800; --leon-body: url("/art/leon-clean-body.webp?v=1"); --leon-wl: none; --leon-wr: none; }
+:root[data-world="clean"] .rig .wing { display: none; }
+:root[data-world="clean"] .sp-ella { background-image: url("/art/ella-clean-face.webp?v=1"); }
+:root[data-world="clean"] .sp-leon { background-image: url("/art/leon-clean-face.webp?v=1"); }
+:root[data-world="clean"] .sky-fairy, :root[data-world="clean"] .flyer-bob, :root[data-world="clean"] .gen-fairy,
+:root[data-world="clean"] .tour-guide { filter: drop-shadow(0 10px 14px rgba(60,45,30,0.3)); }
 /* On wide screens: Ella (left) and Léon (right) stand big either side of the front page, feet on the ground.
    Fairytale's hover with their wings beating; the others stand and breathe. Tap one to make her your stylist. */
 #side-stage { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
@@ -2129,6 +2137,38 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 :root:not([data-world="fairytale"]) .rig .wing::after { animation: none !important; }
 :root:not([data-world="fairytale"]) .gen-fairy { animation: stand-breathe 3.6s ease-in-out infinite; }
 @keyframes stand-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+/* Y2K: flash photography on a wet pink street; hot pink and chrome on black, glossy and rounded */
+:root[data-world="y2k"][data-theme] {
+  --bg: #120A10; --bg2: rgba(30,12,24,0.88); --fg: #FFEAF5; --fg2: #EBC3D8; --fg3: #BD8DA7;
+  --accent: #FF4FA3; --accent-dk: #FF7BBE; --red: #FF4FA3; --ink: #FFEAF5; --border: rgba(255,140,200,0.32); --card: rgba(30,12,24,0.88);
+  --gold: #FF4FA3; --gold-ink: #FF8CC6; --surface: rgba(28,10,22,0.86);
+  --paper: 255,234,245; --veil: 255,234,245; --paper2: 250,220,236; --mist: 255,234,245;
+  --shade: 0,0,0; --deep: 24,8,18; --night: 12,4,10; --glass: 30,12,24; --glow: 255,79,163;
+  --metal: 255,79,163; --metal-hi: 255,140,200; --metal-fill: 255,79,163;
+  --on-ink: #1A0712; --body-bg: #140A12; --ink-deep: #FFEAF5; --dark-bg: #0C0509; --dark-solid: #1A0A14; --dark-raise: #3A1A2C;
+  --gold-fill: #FF4FA3; --gold-fill-hover: #FF7BBE; --gold-soft: #FF8CC6; --on-gold: #1A0712; --on-gold-soft: #4A0F2C; --metal-hex: #FF4FA3;
+  --serif: 'Playfair Display', Didot, Georgia, serif; --sans: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  --r: 14px; --r-lg: 20px;
+  --shadow: 0 10px 30px rgba(255,79,163,0.18);
+  --bg-land: url("/art/bg-y2k-portrait.webp?v=1"); --bg-port: var(--bg-land); --bg-pos: center 40%; --bg-pos-port: center top;
+  --bg-filter-dark: brightness(0.8) saturate(1.1);
+}
+:root[data-world="y2k"] .landing-title {
+  font-style: italic; font-weight: 800; text-shadow: none; -webkit-text-fill-color: transparent; color: transparent;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFD6EC 36%, #FF4FA3 62%, #B0126A 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 14px rgba(255,79,163,0.55));
+}
+:root[data-world="y2k"] .landing-title em { color: transparent; -webkit-text-fill-color: transparent; }
+:root[data-world="y2k"] .feat-tile, :root[data-world="y2k"] .st-pick, :root[data-world="y2k"] .corner-pill {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0) 52%); }
+:root[data-world="y2k"] .feat-tile.is-star { background-image: linear-gradient(180deg, rgba(255,255,255,0.38), rgba(255,255,255,0) 56%); }
+:root[data-world="y2k"] .rig-ella { --ratio: 223 / 800; --ella-body: url("/art/ella-y2k-body.webp?v=1"); --ella-wl: none; --ella-wr: none; }
+:root[data-world="y2k"] .rig-leon { --ratio: 237 / 800; --leon-body: url("/art/leon-y2k-body.webp?v=1"); --leon-wl: none; --leon-wr: none; }
+:root[data-world="y2k"] .rig .wing { display: none; }
+:root[data-world="y2k"] .sp-ella { background-image: url("/art/ella-y2k-face.webp?v=1"); }
+:root[data-world="y2k"] .sp-leon { background-image: url("/art/leon-y2k-face.webp?v=1"); }
+:root[data-world="y2k"] .sky-fairy, :root[data-world="y2k"] .flyer-bob, :root[data-world="y2k"] .gen-fairy,
+:root[data-world="y2k"] .tour-guide { filter: drop-shadow(0 0 16px rgba(255,79,163,0.35)) drop-shadow(0 10px 14px rgba(0,0,0,0.6)); }
 /* the typewriter face has no real italics or weights: keep it upright and a touch smaller */
 :root[data-world="grunge"] .tt-sub, :root[data-world="grunge"] .landing-sub, :root[data-world="grunge"] .sp-name,
 :root[data-world="grunge"] .section-title em, :root[data-world="grunge"] .landing-title em { font-style: normal; }
@@ -2138,8 +2178,6 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 :root[data-world="clean"] .tt-sub, :root[data-world="clean"] .landing-sub, :root[data-world="clean"] .sp-name { font-style: normal; font-weight: 400; }
 :root[data-world="clean"] .tt-sub { font-size: 13.5px; color: var(--fg3); }
 :root[data-world="clean"] .landing-title { font-weight: 300; letter-spacing: -0.03em; }
-:root[data-world="clean"] body { text-shadow: none; }
-:root[data-world="clean"] .landing-inner::before, :root[data-world="clean"] .section-head::before, :root[data-world="clean"] .results-header::before { display: none; }
 
 /* ══ Choose your E&L world ══ */
 html.pick-world .screen.active:not(#screen-world) { display: none; }
@@ -2166,15 +2204,20 @@ html.pick-world #screen-world { display: flex; }
 .world-card[data-world="fairytale"] { color: #F4EEFF; background-image: linear-gradient(0deg, rgba(16,9,30,0.82), rgba(16,9,30,0.05) 70%), url("/art/bg-fairytale-thumb.webp?v=1"); }
 .world-card[data-world="fairytale"] .wc-name { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 500; font-size: 36px; }
 .world-card[data-world="fairytale"] .wc-vibe { font-family: 'Raleway', system-ui, sans-serif; color: #E9C98F; }
-.world-card[data-world="oldmoney"] { color: #1E1712; background-image: linear-gradient(0deg, rgba(251,246,236,0.92), rgba(251,246,236,0.1) 75%), url("/art/bg-oldmoney-thumb.webp?v=1"); border-color: rgba(154,116,51,0.5); }
+.world-card[data-world="oldmoney"] { color: #1E1712; background-image: linear-gradient(0deg, rgba(251,246,236,0.92), rgba(251,246,236,0.1) 75%), url("/art/bg-oldmoney-thumb.webp?v=2"); border-color: rgba(154,116,51,0.5); }
 .world-card[data-world="oldmoney"] .wc-name { font-family: 'Bodoni Moda', Didot, Georgia, serif; font-weight: 500; }
 .world-card[data-world="oldmoney"] .wc-vibe { font-family: 'Jost', system-ui, sans-serif; color: #7E5F27; }
-.world-card[data-world="clean"] { color: #141414; background-image: radial-gradient(120% 90% at 50% 0%, #FFFFFF, #EEEEEA); border-color: rgba(20,20,20,0.16); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+.world-card[data-world="clean"] { color: #2A2521; background-image: linear-gradient(0deg, rgba(246,241,234,0.9), rgba(246,241,234,0.55) 38%, rgba(246,241,234,0) 78%), url("/art/bg-clean-thumb.webp?v=1"); border-color: rgba(42,37,33,0.16); border-radius: 18px; box-shadow: 0 8px 24px rgba(60,45,30,0.14); }
 .world-card[data-world="clean"] .wc-name { font-family: 'Inter Tight', 'Inter', Arial, sans-serif; font-weight: 300; letter-spacing: -0.02em; }
-.world-card[data-world="clean"] .wc-vibe { font-family: 'Inter', Arial, sans-serif; color: #5A5A56; }
-.world-card[data-world="grunge"] { color: #ECE6DA; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 .84 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(80% 70% at 20% 10%, rgba(150,40,28,0.45), transparent 70%), linear-gradient(180deg, #1C1A18, #0C0B0A); border: 1.5px solid rgba(236,230,218,0.35); border-radius: 2px; }
+.world-card[data-world="clean"] .wc-vibe { font-family: 'Inter', Arial, sans-serif; color: #564D45; }
+.world-card[data-world="grunge"] { color: #ECE6DA; background-image: linear-gradient(0deg, rgba(12,11,10,0.88), rgba(12,11,10,0.15) 75%), url("/art/bg-grunge-thumb.webp?v=1"); border: 1.5px solid rgba(236,230,218,0.35); border-radius: 2px; }
 .world-card[data-world="grunge"] .wc-name { font-family: 'Special Elite', 'Courier New', monospace; }
 .world-card[data-world="grunge"] .wc-vibe { font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; color: #E8674F; }
+.world-card[data-world="y2k"] { color: #FFEAF5; background-image: linear-gradient(0deg, rgba(18,6,14,0.86), rgba(18,6,14,0.1) 75%), url("/art/bg-y2k-thumb.webp?v=1"); border-color: rgba(255,140,200,0.45); border-radius: 20px; }
+.world-card[data-world="y2k"] .wc-name { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 800; font-size: 38px;
+  background: linear-gradient(180deg, #FFFFFF, #FFD6EC 40%, #FF4FA3 70%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.world-card[data-world="y2k"] .wc-vibe { font-family: 'Montserrat', Arial, sans-serif; color: #FF8CC6; }
+@media (min-width: 760px) { .world-grid .world-card:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 150px; } }
 .world-back { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 0; }
 [data-theme="dark"] body { background: var(--dark-bg);
   text-shadow: 0 0 2px rgba(var(--night),1), 0 0 8px rgba(var(--night),0.95), 0 0 18px rgba(var(--night),0.9), 0 0 30px rgba(var(--night),0.7); }
@@ -2270,8 +2313,9 @@ html.pick-world #screen-world { display: flex; }
   <div class="world-grid" role="list">
     <button class="world-card" type="button" role="listitem" data-world="fairytale" onclick="pickWorld('fairytale')"><span class="wc-name">Fairytale</span><span class="wc-vibe">Moonlit · dreamy · enchanted</span></button>
     <button class="world-card" type="button" role="listitem" data-world="oldmoney" onclick="pickWorld('oldmoney')"><span class="wc-name">Old Money</span><span class="wc-vibe">Heritage · tailored · timeless</span></button>
-    <button class="world-card" type="button" role="listitem" data-world="clean" onclick="pickWorld('clean')"><span class="wc-name">Clean</span><span class="wc-vibe">Crisp · minimal · quiet</span></button>
+    <button class="world-card" type="button" role="listitem" data-world="y2k" onclick="pickWorld('y2k')"><span class="wc-name">Y2K</span><span class="wc-vibe">Flash · glossy · iconic</span></button>
     <button class="world-card" type="button" role="listitem" data-world="grunge" onclick="pickWorld('grunge')"><span class="wc-name">Grunge</span><span class="wc-vibe">Worn-in · loud · undone</span></button>
+    <button class="world-card" type="button" role="listitem" data-world="clean" onclick="pickWorld('clean')"><span class="wc-name">Clean</span><span class="wc-vibe">Crisp · minimal · quiet</span></button>
   </div>
 </div>
 
@@ -6013,9 +6057,11 @@ const DUST_COLOURS = {
 };
 // each world's Ella and Léon: the picture's shape, and where they grip a tile's top corner (share of width, height)
 const RIG_RATIOS = { fairytale: { ella: 530 / 800, leon: 472 / 800 }, grunge: { ella: 262 / 800, leon: 248 / 800 },
-                     oldmoney: { ella: 270 / 800, leon: 238 / 800 } };
+                     oldmoney: { ella: 270 / 800, leon: 238 / 800 }, y2k: { ella: 223 / 800, leon: 237 / 800 },
+                     clean: { ella: 257 / 800, leon: 269 / 800 } };
 const HANDS = { fairytale: { ella: [0.346, 0.476], leon: [0.694, 0.514] }, grunge: { ella: [0.12, 0.40], leon: [0.88, 0.40] },
-                oldmoney: { ella: [0.1, 0.38], leon: [0.9, 0.4] } };
+                oldmoney: { ella: [0.1, 0.38], leon: [0.9, 0.4] }, y2k: { ella: [0.1, 0.4], leon: [0.9, 0.4] },
+                clean: { ella: [0.1, 0.4], leon: [0.9, 0.4] } };
 const artWorld = () => (window.getWorld && RIG_RATIOS[getWorld()]) ? getWorld() : 'fairytale';
 const rigRatio = who => RIG_RATIOS[artWorld()][who];
 const handOf = who => HANDS[artWorld()][who];
@@ -6130,17 +6176,31 @@ function buildSky() {
   const title = host.parentElement.querySelector('.landing-title');
   const hr = host.getBoundingClientRect(), tr = title.getBoundingClientRect();
   const cx = W / 2, cy = tr.top - hr.top + tr.height * 0.5;
+  const subLines = (() => {
+    const sub = host.parentElement.querySelector('.landing-sub');
+    if (!sub) return [];
+    const r = document.createRange(); r.selectNodeContents(sub);
+    return Array.from(r.getClientRects(), l => ({ L: l.left - hr.left, R: l.right - hr.left, T: l.top - hr.top }));
+  })();
+  const standY = (x0, fw, reach) => {
+    let y = cy - fh / 2;
+    const a = Math.min(x0, x0 + reach) + fw * 0.2, b = Math.max(x0, x0 + reach) + fw * 0.8;
+    for (const l of subLines) if (l.R > a && l.L < b && y + fh > l.T - 6) y = Math.min(y, l.T - 6 - fh);
+    return y;
+  };
   for (const who of ['ella', 'leon']) {
     const el = sky.els[who], fw = fh * rigRatio(who);
     const rx = Math.max(60, Math.min(W / 2 - fw * 0.45, 300));
+    const dir = who === 'ella' ? 1 : -1, dist = Math.min(40, W * 0.08);
     if (!motionOK()) {
-      el.style.transform = `translate(${(who === 'ella' ? cx - rx : cx + rx) - fw / 2}px, ${cy - fh / 2}px)`;
+      const x0 = (who === 'ella' ? cx - rx : cx + rx) - fw / 2;
+      el.style.transform = `translate(${x0}px, ${fairiesFly() ? cy - fh / 2 : standY(x0, fw, 0)}px)`;
       continue;
     }
     el.style.transform = '';
     if (!fairiesFly()) {
       const x0 = (who === 'ella' ? cx - rx : cx + rx) - fw / 2;
-      sky.anims.push(el.animate(strollFrames(x0, cy - fh / 2, who === 'ella' ? 1 : -1, Math.min(40, W * 0.08)),
+      sky.anims.push(el.animate(strollFrames(x0, standY(x0, fw, dir * dist), dir, dist),
         { duration: SKY_LAP * 0.75, iterations: Infinity, delay: who === 'leon' ? -SKY_LAP * 0.36 : 0 }));
       continue;
     }
@@ -9710,7 +9770,7 @@ if ('serviceWorker' in navigator) {
 }
 // ◐ Auto → ☀ Light → ☾ Dark
 const THEME_LABEL = { auto: ['◐', 'Auto'], light: ['☀', 'Light'], dark: ['☾', 'Dark'] };
-const WORLD_LABEL = { fairytale: ['🌙', 'Fairytale'], oldmoney: ['🏛️', 'Old Money'], clean: ['◻️', 'Clean'], grunge: ['🎸', 'Grunge'] };
+const WORLD_LABEL = { fairytale: ['🌙', 'Fairytale'], oldmoney: ['🏛️', 'Old Money'], clean: ['◻️', 'Clean'], grunge: ['🎸', 'Grunge'], y2k: ['📸', 'Y2K'] };
 function renderThemePill() {
   const b = document.getElementById('theme-pill');
   if (!b) return;
