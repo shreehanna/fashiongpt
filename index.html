@@ -502,6 +502,8 @@ body {
 :root[data-world="oldmoney"] .gen-scene { --scene-x: 23%; }
 :root[data-world="grunge"] .gen-scene { --scene-x: 21%; }
 :root[data-world="clean"] .gen-scene { --scene-x: 20%; }
+:root[data-world="fairytale"] .gen-scene { --scene-x: 51%; }
+:root[data-world="fairytale"] .gen-scene img { transform-origin: 48% 32%; }   /* Fairytale Ella flies mid-aisle, reaching for the dress */
 #gen-scene[data-who="leon"] { --scene-x: 22%; }   /* Léon stands in the same spot in all four, with the koala beside him */
 .gen-scene::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(var(--night),0.3) 0%, rgba(var(--night),0) 22%, rgba(var(--night),0) 52%, rgba(var(--night),0.88) 100%); }
@@ -3660,9 +3662,9 @@ function goTo(screenId) {
 }
 function goToLanding() { goTo('screen-landing'); }
 // fetched only in Y2K, ahead of the first look, so it's already there when the loading screen opens
-// Ella in her closet, one scene per world (Fairytale keeps her standing figure). Fetched only for the world they're in,
+// Ella in her closet, one scene per world (Fairytale Léon keeps his flying figure). Fetched only for the world they're in,
 // ahead of the first look, so it's already there when the loading screen opens.
-const CLOSET_SCENES = { y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
+const CLOSET_SCENES = { fairytale: ['ella'], y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
 function hasClosetScene(who) { return (CLOSET_SCENES[getWorld()] || []).includes(who); }
 function primeClosetScene(who) {
   who = who || activeStylist;
