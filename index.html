@@ -19,8 +19,8 @@
 // Each world has one look (light or dark is part of the world). First visit: the world picker comes first, unless
 // they arrived on a link to something (?open=...), which opens in Fairytale and they can change world later.
 (function () {
-  var THEME = { fairytale: 'dark', oldmoney: 'light', clean: 'light', grunge: 'dark', y2k: 'dark' };
-  var BAR = { fairytale: '#130B22', oldmoney: '#EFE3CC', clean: '#F4F4F1', grunge: '#0E0D0C', y2k: '#120A10' };
+  var THEME = { fairytale: 'dark', oldmoney: 'light', clean: 'light', grunge: 'dark' };
+  var BAR = { fairytale: '#130B22', oldmoney: '#EFE3CC', clean: '#F4F4F1', grunge: '#0E0D0C' };
   var w = null;
   try { w = localStorage.getItem('el_world'); } catch (e) {}
   if (!THEME[w]) {
@@ -48,7 +48,7 @@
 })();
 </script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Raleway:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500;600&family=Inter:ital,wght@0,300..700;1,300..700&family=Inter+Tight:ital,wght@0,300..700;1,300..700&family=Special+Elite&family=Archivo+Narrow:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Montserrat:ital,wght@0,300..700;1,300..700&family=Pinyon+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Raleway:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500;600&family=Inter:ital,wght@0,300..700;1,300..700&family=Inter+Tight:ital,wght@0,300..700;1,300..700&family=Special+Elite&family=Archivo+Narrow:ital,wght@0,400..700;1,400..700&family=Pinyon+Script&display=swap">
 
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TDC0X0C9TK"></script>
@@ -2129,38 +2129,6 @@ body.jvu-on .toast, body.jvu-on .owner-alert { bottom: calc(96px + env(safe-area
 :root:not([data-world="fairytale"]) .rig .wing::after { animation: none !important; }
 :root:not([data-world="fairytale"]) .gen-fairy { animation: stand-breathe 3.6s ease-in-out infinite; }
 @keyframes stand-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-/* Y2K: flash photography on a wet pink street; hot pink and chrome on black, glossy and rounded */
-:root[data-world="y2k"][data-theme] {
-  --bg: #120A10; --bg2: rgba(30,12,24,0.88); --fg: #FFEAF5; --fg2: #EBC3D8; --fg3: #BD8DA7;
-  --accent: #FF4FA3; --accent-dk: #FF7BBE; --red: #FF4FA3; --ink: #FFEAF5; --border: rgba(255,140,200,0.32); --card: rgba(30,12,24,0.88);
-  --gold: #FF4FA3; --gold-ink: #FF8CC6; --surface: rgba(28,10,22,0.86);
-  --paper: 255,234,245; --veil: 255,234,245; --paper2: 250,220,236; --mist: 255,234,245;
-  --shade: 0,0,0; --deep: 24,8,18; --night: 12,4,10; --glass: 30,12,24; --glow: 255,79,163;
-  --metal: 255,79,163; --metal-hi: 255,140,200; --metal-fill: 255,79,163;
-  --on-ink: #1A0712; --body-bg: #140A12; --ink-deep: #FFEAF5; --dark-bg: #0C0509; --dark-solid: #1A0A14; --dark-raise: #3A1A2C;
-  --gold-fill: #FF4FA3; --gold-fill-hover: #FF7BBE; --gold-soft: #FF8CC6; --on-gold: #1A0712; --on-gold-soft: #4A0F2C; --metal-hex: #FF4FA3;
-  --serif: 'Playfair Display', Didot, Georgia, serif; --sans: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
-  --r: 14px; --r-lg: 20px;
-  --shadow: 0 10px 30px rgba(255,79,163,0.18);
-  --bg-land: url("/art/bg-y2k-portrait.webp?v=1"); --bg-port: var(--bg-land); --bg-pos: center 40%; --bg-pos-port: center top;
-  --bg-filter-dark: brightness(0.8) saturate(1.1);
-}
-:root[data-world="y2k"] .landing-title {
-  font-style: italic; font-weight: 800; text-shadow: none; -webkit-text-fill-color: transparent; color: transparent;
-  background: linear-gradient(180deg, #FFFFFF 0%, #FFD6EC 36%, #FF4FA3 62%, #B0126A 100%); -webkit-background-clip: text; background-clip: text;
-  filter: drop-shadow(0 0 14px rgba(255,79,163,0.55));
-}
-:root[data-world="y2k"] .landing-title em { color: transparent; -webkit-text-fill-color: transparent; }
-:root[data-world="y2k"] .feat-tile, :root[data-world="y2k"] .st-pick, :root[data-world="y2k"] .corner-pill {
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0) 52%); }
-:root[data-world="y2k"] .feat-tile.is-star { background-image: linear-gradient(180deg, rgba(255,255,255,0.38), rgba(255,255,255,0) 56%); }
-:root[data-world="y2k"] .rig-ella { --ratio: 223 / 800; --ella-body: url("/art/ella-y2k-body.webp?v=1"); --ella-wl: none; --ella-wr: none; }
-:root[data-world="y2k"] .rig-leon { --ratio: 237 / 800; --leon-body: url("/art/leon-y2k-body.webp?v=1"); --leon-wl: none; --leon-wr: none; }
-:root[data-world="y2k"] .rig .wing { display: none; }
-:root[data-world="y2k"] .sp-ella { background-image: url("/art/ella-y2k-face.webp?v=1"); }
-:root[data-world="y2k"] .sp-leon { background-image: url("/art/leon-y2k-face.webp?v=1"); }
-:root[data-world="y2k"] .sky-fairy, :root[data-world="y2k"] .flyer-bob, :root[data-world="y2k"] .gen-fairy,
-:root[data-world="y2k"] .tour-guide { filter: drop-shadow(0 0 16px rgba(255,79,163,0.35)) drop-shadow(0 10px 14px rgba(0,0,0,0.6)); }
 /* the typewriter face has no real italics or weights: keep it upright and a touch smaller */
 :root[data-world="grunge"] .tt-sub, :root[data-world="grunge"] .landing-sub, :root[data-world="grunge"] .sp-name,
 :root[data-world="grunge"] .section-title em, :root[data-world="grunge"] .landing-title em { font-style: normal; }
@@ -2207,11 +2175,6 @@ html.pick-world #screen-world { display: flex; }
 .world-card[data-world="grunge"] { color: #ECE6DA; background-image: linear-gradient(0deg, rgba(12,11,10,0.88), rgba(12,11,10,0.15) 75%), url("/art/bg-grunge-thumb.webp?v=1"); border: 1.5px solid rgba(236,230,218,0.35); border-radius: 2px; }
 .world-card[data-world="grunge"] .wc-name { font-family: 'Special Elite', 'Courier New', monospace; }
 .world-card[data-world="grunge"] .wc-vibe { font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; color: #E8674F; }
-.world-card[data-world="y2k"] { color: #FFEAF5; background-image: linear-gradient(0deg, rgba(18,6,14,0.86), rgba(18,6,14,0.1) 75%), url("/art/bg-y2k-thumb.webp?v=1"); border-color: rgba(255,140,200,0.45); border-radius: 20px; }
-.world-card[data-world="y2k"] .wc-name { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 800; font-size: 38px;
-  background: linear-gradient(180deg, #FFFFFF, #FFD6EC 40%, #FF4FA3 70%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
-.world-card[data-world="y2k"] .wc-vibe { font-family: 'Montserrat', Arial, sans-serif; color: #FF8CC6; }
-@media (min-width: 760px) { .world-grid .world-card:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 150px; } }
 .world-back { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 0; }
 [data-theme="dark"] body { background: var(--dark-bg);
   text-shadow: 0 0 2px rgba(var(--night),1), 0 0 8px rgba(var(--night),0.95), 0 0 18px rgba(var(--night),0.9), 0 0 30px rgba(var(--night),0.7); }
@@ -2307,9 +2270,8 @@ html.pick-world #screen-world { display: flex; }
   <div class="world-grid" role="list">
     <button class="world-card" type="button" role="listitem" data-world="fairytale" onclick="pickWorld('fairytale')"><span class="wc-name">Fairytale</span><span class="wc-vibe">Moonlit · dreamy · enchanted</span></button>
     <button class="world-card" type="button" role="listitem" data-world="oldmoney" onclick="pickWorld('oldmoney')"><span class="wc-name">Old Money</span><span class="wc-vibe">Heritage · tailored · timeless</span></button>
-    <button class="world-card" type="button" role="listitem" data-world="y2k" onclick="pickWorld('y2k')"><span class="wc-name">Y2K</span><span class="wc-vibe">Flash · glossy · iconic</span></button>
-    <button class="world-card" type="button" role="listitem" data-world="grunge" onclick="pickWorld('grunge')"><span class="wc-name">Grunge</span><span class="wc-vibe">Worn-in · loud · undone</span></button>
     <button class="world-card" type="button" role="listitem" data-world="clean" onclick="pickWorld('clean')"><span class="wc-name">Clean</span><span class="wc-vibe">Crisp · minimal · quiet</span></button>
+    <button class="world-card" type="button" role="listitem" data-world="grunge" onclick="pickWorld('grunge')"><span class="wc-name">Grunge</span><span class="wc-vibe">Worn-in · loud · undone</span></button>
   </div>
 </div>
 
@@ -6051,9 +6013,9 @@ const DUST_COLOURS = {
 };
 // each world's Ella and Léon: the picture's shape, and where they grip a tile's top corner (share of width, height)
 const RIG_RATIOS = { fairytale: { ella: 530 / 800, leon: 472 / 800 }, grunge: { ella: 262 / 800, leon: 248 / 800 },
-                     oldmoney: { ella: 270 / 800, leon: 238 / 800 }, y2k: { ella: 223 / 800, leon: 237 / 800 } };
+                     oldmoney: { ella: 270 / 800, leon: 238 / 800 } };
 const HANDS = { fairytale: { ella: [0.346, 0.476], leon: [0.694, 0.514] }, grunge: { ella: [0.12, 0.40], leon: [0.88, 0.40] },
-                oldmoney: { ella: [0.1, 0.38], leon: [0.9, 0.4] }, y2k: { ella: [0.1, 0.4], leon: [0.9, 0.4] } };
+                oldmoney: { ella: [0.1, 0.38], leon: [0.9, 0.4] } };
 const artWorld = () => (window.getWorld && RIG_RATIOS[getWorld()]) ? getWorld() : 'fairytale';
 const rigRatio = who => RIG_RATIOS[artWorld()][who];
 const handOf = who => HANDS[artWorld()][who];
@@ -9748,7 +9710,7 @@ if ('serviceWorker' in navigator) {
 }
 // ◐ Auto → ☀ Light → ☾ Dark
 const THEME_LABEL = { auto: ['◐', 'Auto'], light: ['☀', 'Light'], dark: ['☾', 'Dark'] };
-const WORLD_LABEL = { fairytale: ['🌙', 'Fairytale'], oldmoney: ['🏛️', 'Old Money'], clean: ['◻️', 'Clean'], grunge: ['🎸', 'Grunge'], y2k: ['📸', 'Y2K'] };
+const WORLD_LABEL = { fairytale: ['🌙', 'Fairytale'], oldmoney: ['🏛️', 'Old Money'], clean: ['◻️', 'Clean'], grunge: ['🎸', 'Grunge'] };
 function renderThemePill() {
   const b = document.getElementById('theme-pill');
   if (!b) return;
