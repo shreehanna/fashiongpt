@@ -3695,7 +3695,12 @@ const FRAME = {
   'ella-forhim':  { grunge: 0.44, oldmoney: 0.46, clean: 0.49, y2k: 0.5 },
   'both-closet':  { y2k: 0.5, oldmoney: 0.5, grunge: 0.5, clean: 0.5 } };
 // 9:16 versions made for phones: on a tall screen these show instead of a crop of the wide picture
-const TALL = { 'ella-y2k-forhim': 1 };
+const TALL = {
+  'ella-clean-closet': 1, 'ella-clean-forhim': 1, 'ella-fairytale-closet': 1, 'ella-grunge-closet': 1,
+  'ella-grunge-forhim': 1, 'ella-oldmoney-closet': 1, 'ella-oldmoney-forhim': 1, 'ella-y2k-closet': 1,
+  'ella-y2k-forhim': 1, 'leon-clean-closet': 1, 'leon-clean-forher': 1, 'leon-fairytale-closet': 1,
+  'leon-grunge-closet': 1, 'leon-grunge-forher': 1, 'leon-oldmoney-closet': 1, 'leon-oldmoney-forher': 1,
+  'leon-y2k-closet': 1, 'leon-y2k-forher': 1 };
 // object-position that puts a point fx (share of the picture's width) as near the middle as the crop allows
 function framePos(fx, boxW, boxH) {
   const v = Math.min(1, (boxW / boxH) / (1280 / 744));
