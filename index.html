@@ -526,7 +526,9 @@ body {
 :root[data-world="fairytale"] .gen-scene { --scene-x: 51%; }
 :root[data-world="fairytale"] .gen-scene img { transform-origin: 48% 32%; }   /* Fairytale Ella flies mid-aisle, reaching for the dress */
 :root[data-world="fairytale"] #gen-scene[data-who="leon"] img { transform-origin: 66% 30%; }   /* Léon flies to the right, at the trousers */
-#gen-scene[data-who="leon"] { --scene-x: 22%; }   /* Léon stands in the same spot in all four, with the koala beside him */
+#gen-scene[data-who="leon"] { --scene-x: 22%; }
+#gen-scene[data-who="both"] { --scene-x: 50%; }
+#gen-scene[data-who="both"] img { transform-origin: 50% 40%; }   /* the two of them, either side of the centre table */   /* Léon stands in the same spot in all four, with the koala beside him */
 .gen-scene::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(var(--night),0.3) 0%, rgba(var(--night),0) 22%, rgba(var(--night),0) 52%, rgba(var(--night),0.88) 100%); }
 @keyframes scene-drift { from { transform: scale(1); } to { transform: scale(1.1); } }
@@ -537,6 +539,9 @@ body {
 #screen-generating.has-scene .gen-sub { color: rgba(255,246,240,0.9); text-shadow: 0 1px 8px rgba(0,0,0,0.7); }
 @media (min-aspect-ratio: 1/1) {      /* wide screens: the words sit bottom-right, clear of the dog on the carpet */
   #screen-generating.has-scene { align-items: flex-end; text-align: right; padding-right: max(5vw, 24px); }
+  /* the couple's scene: the two of them either side of the table, so the words sit centred over the ottoman */
+  #screen-generating.has-scene.scene-both { align-items: center; text-align: center; padding-right: 0; }
+  #screen-generating.scene-both .gen-scene::after { background: linear-gradient(180deg, rgba(var(--night),0.3), rgba(var(--night),0) 22%, rgba(var(--night),0) 62%, rgba(var(--night),0.8)); }
   .gen-scene::after { background: linear-gradient(180deg, rgba(var(--night),0.3), rgba(var(--night),0) 22%),
     radial-gradient(ellipse 48% 40% at 100% 100%, rgba(var(--night),0.85), rgba(var(--night),0)); }
 }
@@ -3683,6 +3688,7 @@ function goTo(screenId) {
     document.getElementById('gen-scene').hidden = !scene;
     document.getElementById('gen-scene-pic').hidden = !scene;
     document.getElementById('screen-generating').classList.toggle('has-scene', scene);
+    document.getElementById('screen-generating').classList.toggle('scene-both', scene && both && !!COUPLE_SCENES[getWorld()]);
     document.querySelector('#screen-generating .gen-fairy').style.display = scene ? 'none' : '';
     document.getElementById('gen-title').textContent = scene
       ? (both ? 'Ella & Léon are digging through their closets' : leon ? 'Léon is digging through his closet' : 'Ella is digging through her closet')
@@ -3698,14 +3704,16 @@ function goToLanding() { goTo('screen-landing'); }
 const SCENE_FOCUS = { fairytale: { ella: 0.5, leon: 0.6 }, y2k: { ella: 0.26, leon: 0.28 }, clean: { ella: 0.27, leon: 0.29 },
                       oldmoney: { ella: 0.31, leon: 0.27 }, grunge: { ella: 0.29, leon: 0.27 } };
 const CLOSET_SCENES = { fairytale: ['ella', 'leon'], y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
+// the two of them together in one closet (a couple's look); a world without one shows their two closets side by side
+const COUPLE_SCENES = { y2k: 1, oldmoney: 1, grunge: 1, clean: 1 };
 function hasClosetScene(who) {
-  if (who === 'both') return hasClosetScene('ella') && hasClosetScene('leon');
+  if (who === 'both') return !!COUPLE_SCENES[getWorld()] || (hasClosetScene('ella') && hasClosetScene('leon'));
   return (CLOSET_SCENES[getWorld()] || []).includes(who);
 }
 function primeClosetScene(who) {
   who = who || activeStylist;
   if (document.documentElement.classList.contains('pick-world')) return;   // no world yet: nothing to fetch
-  const duo = who === 'both';
+  const duo = who === 'both' && !COUPLE_SCENES[getWorld()];
   document.getElementById('gen-scene').classList.toggle('is-duo', duo);
   document.getElementById('gen-scene-pic').classList.toggle('is-duo', duo);
   if (duo) {
@@ -3727,7 +3735,8 @@ function primeClosetScene(who) {
   const sc = document.getElementById('gen-scene'), im = sc && sc.querySelector('img:not(.gs-b)'), w = getWorld();
   if (!im || !hasClosetScene(who)) return;
   sc.dataset.who = who;
-  im.alt = who === 'leon' ? 'Léon in his closet, pulling pieces for your look' : 'Ella in her closet, pulling pieces for your look';
+  im.alt = who === 'both' ? 'Ella and Léon in their closet, pulling pieces for your looks'
+    : who === 'leon' ? 'Léon in his closet, pulling pieces for your look' : 'Ella in her closet, pulling pieces for your look';
   const want = `/art/${who}-${w}-closet.webp?v=2`;
   if (im.getAttribute('src') !== want) im.src = want;
   const pic = document.querySelector('#gen-scene-pic img:not(.gs-b)');   // the phone's whole-picture copy (same file, fetched once)
