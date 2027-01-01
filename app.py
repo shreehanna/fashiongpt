@@ -484,7 +484,7 @@ def index():
 # The worlds' pictures in art/: each world's backgrounds (portrait for phones, landscape for wider screens, a thumb
 # for the world picker) and, later, its own Ella and Léon. Only names of that shape are served, cached for a month
 # (the page asks for ?v=N, so a new picture gets a new N).
-ART_NAME = re.compile(r'^(bg|ella|leon|both)-(fairytale|oldmoney|clean|grunge|y2k|picker)-(portrait|landscape|thumb|body|wl|wr|face|closet|forher)\.webp$')
+ART_NAME = re.compile(r'^(bg|ella|leon|both)-(fairytale|oldmoney|clean|grunge|y2k|picker)-(portrait|landscape|thumb|body|wl|wr|face|closet|forher|forhim)\.webp$')
 
 
 @app.route('/art/<name>')
