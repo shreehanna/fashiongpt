@@ -503,34 +503,16 @@ body {
 .gen-scene.is-duo:not([hidden]) { display: flex; gap: 2px; background: rgb(var(--night)); }
 .gen-scene.is-duo img { flex: 1 1 50%; width: 50%; min-width: 0; }
 .gen-scene.is-duo .gs-b { display: block; }
-/* phones and other tall screens: nothing cut off. The whole picture runs edge to edge, its top and bottom melting
-   into a soft, dimmed copy of the same scene that fills the page, with the words just under it */
+/* phones and other tall screens: the closet fills the whole screen, framed on the stylist and the piece in their hands
+   (the page works out that framing for each picture); the far ends of the room fall off the sides */
 @media (max-aspect-ratio: 1/1) {
-  #screen-generating .gen-scene { inset: -48px; max-width: none; }
-  .gen-scene img { object-position: var(--scene-x, 20%) center; filter: blur(22px) brightness(0.5) saturate(1.2); animation-duration: 16s; }
-  .gen-scene::after { background: linear-gradient(180deg, rgba(var(--night),0.15), rgba(var(--night),0.35)); }
-  #screen-generating.has-scene { justify-content: center; padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
-  #screen-generating .gen-scene-pic { display: block; width: 100vw; max-width: none; margin-bottom: 20px; }
-  #screen-generating .gen-scene-pic[hidden] { display: none; }
-  .gen-scene.is-duo img { flex: 1 1 100%; width: 100%; object-position: center !important; }
-  .gen-scene.is-duo .gs-b { display: none; }
-  .gen-scene-pic.is-duo .gs-b { display: block; margin-top: 4px; }
-  .gen-scene-pic img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 744;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%);
-            mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%); }
+  .gen-scene img { transform-origin: 50% 38% !important; }
+  .gen-scene.is-duo:not([hidden]) { flex-direction: column; }            /* a couple's two closets, one above the other */
+  .gen-scene.is-duo img { width: 100%; height: 50%; flex: 1 1 50%; }
 }
-:root[data-world="y2k"] .gen-scene { --scene-x: 14%; }
-:root[data-world="oldmoney"] .gen-scene { --scene-x: 23%; }
-:root[data-world="grunge"] .gen-scene { --scene-x: 21%; }
-:root[data-world="clean"] .gen-scene { --scene-x: 20%; }
-:root[data-world="fairytale"] .gen-scene { --scene-x: 51%; }
 :root[data-world="fairytale"] .gen-scene img { transform-origin: 48% 32%; }   /* Fairytale Ella flies mid-aisle, reaching for the dress */
 :root[data-world="fairytale"] #gen-scene[data-who="leon"] img { transform-origin: 66% 30%; }   /* Léon flies to the right, at the trousers */
-#gen-scene[data-who="leon"] { --scene-x: 22%; }
-#gen-scene[data-who="both"] { --scene-x: 50%; }
-#gen-scene[data-who="leon"][data-for="her"] { --scene-x: 45%; }
 #gen-scene[data-who="leon"][data-for="her"] img { transform-origin: 46% 34%; }   /* Léon mid-aisle in Ella's closet, holding up her piece */
-#gen-scene[data-who="ella"][data-for="him"] { --scene-x: 40%; }
 #gen-scene[data-who="ella"][data-for="him"] img { transform-origin: 42% 34%; }   /* Ella in Léon's closet, at the rail of his pieces */
 #gen-scene[data-who="both"] img { transform-origin: 50% 40%; }   /* the two of them, either side of the centre table */   /* Léon stands in the same spot in all four, with the koala beside him */
 .gen-scene::after { content: ""; position: absolute; inset: 0;
@@ -3706,6 +3688,19 @@ function goToLanding() { goTo('screen-landing'); }
 // fetched only in Y2K, ahead of the first look, so it's already there when the loading screen opens
 // Ella and Léon in their closets, one scene each per world. Fetched only for the world they're in,
 // ahead of the first look, so it's already there when the loading screen opens.
+const FRAME = {
+  'ella-closet':  { fairytale: 0.47, y2k: 0.24, clean: 0.27, oldmoney: 0.31, grunge: 0.28 },
+  'leon-closet':  { fairytale: 0.6, y2k: 0.27, clean: 0.27, oldmoney: 0.26, grunge: 0.25 },
+  'leon-forher':  { oldmoney: 0.44, y2k: 0.45, clean: 0.47, grunge: 0.42 },
+  'ella-forhim':  { grunge: 0.44, oldmoney: 0.46, clean: 0.49, y2k: 0.5 },
+  'both-closet':  { y2k: 0.5, oldmoney: 0.5, grunge: 0.5, clean: 0.5 } };
+// 9:16 versions made for phones: on a tall screen these show instead of a crop of the wide picture
+const TALL = { 'ella-y2k-forhim': 1 };
+// object-position that puts a point fx (share of the picture's width) as near the middle as the crop allows
+function framePos(fx, boxW, boxH) {
+  const v = Math.min(1, (boxW / boxH) / (1280 / 744));
+  return fx == null || v >= 1 ? '' : `${Math.round(100 * Math.max(0, Math.min(1, (fx - v / 2) / (1 - v))))}% center`;
+}
 const SCENE_FOCUS = { fairytale: { ella: 0.5, leon: 0.6 }, y2k: { ella: 0.26, leon: 0.28 }, clean: { ella: 0.27, leon: 0.29 },
                       oldmoney: { ella: 0.31, leon: 0.27 }, grunge: { ella: 0.29, leon: 0.27 } };
 const CLOSET_SCENES = { fairytale: ['ella', 'leon'], y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
@@ -3734,7 +3729,8 @@ function primeClosetScene(who) {
   document.getElementById('gen-scene-pic').classList.toggle('is-duo', duo);
   if (duo) {
     if (!hasClosetScene('both')) return;
-    const w = getWorld(), v = Math.min(1, (innerWidth / 2) / innerHeight / (1280 / 744));   // how much of each picture a half shows
+    const w = getWorld(), tall = innerWidth < innerHeight;                                   // halves side by side, or stacked on a phone
+    const v = Math.min(1, (tall ? innerWidth / (innerHeight / 2) : (innerWidth / 2) / innerHeight) / (1280 / 744));
     [['ella', '#gen-scene img:not(.gs-b)', '#gen-scene-pic img:not(.gs-b)'], ['leon', '#gen-scene .gs-b', '#gen-scene-pic .gs-b']].forEach(([p, a, b]) => {
       const want = `/art/${p}-${w}-closet.webp?v=2`, fx = (SCENE_FOCUS[w] || {})[p] || 0.3;
       const x = v >= 1 ? 50 : Math.round(100 * Math.max(0, Math.min(1, (fx - v / 2) / (1 - v))));
@@ -3757,7 +3753,9 @@ function primeClosetScene(who) {
     : cross === 'forher' ? 'Léon in Ella’s closet, pulling pieces for your look'
     : cross === 'forhim' ? 'Ella in Léon’s closet, pulling pieces for your look'
     : who === 'leon' ? 'Léon in his closet, pulling pieces for your look' : 'Ella in her closet, pulling pieces for your look';
-  const want = cross ? `/art/${who}-${w}-${cross}.webp?v=1` : `/art/${who}-${w}-closet.webp?v=2`;
+  const base = `${who}-${w}-${cross || 'closet'}`, tall = innerWidth < innerHeight && !!TALL[base];
+  const want = `/art/${base}${tall ? '-tall' : ''}.webp?v=${cross ? 1 : 2}`;
+  im.style.objectPosition = tall ? '' : framePos((FRAME[`${who}-${cross || 'closet'}`] || {})[w], innerWidth, innerHeight);
   if (im.getAttribute('src') !== want) im.src = want;
   const pic = document.querySelector('#gen-scene-pic img:not(.gs-b)');   // the phone's whole-picture copy (same file, fetched once)
   if (pic && pic.getAttribute('src') !== want) pic.src = want;
