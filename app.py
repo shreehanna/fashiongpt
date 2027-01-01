@@ -717,10 +717,15 @@ styling_notes should cover: grooming (hair + beard direction), watch/accessory c
     # Ella's main prompt: the owner's final "Pinterest-level personal stylist & personal shopper" brief, filled in for
     # this request. Léon gets the same brief under his own name and voice. E&L's server, not the AI, then finds every
     # piece in real shops (shop.py), and the page leaves out any piece with no real product or real alternative.
-    name = 'Léon' if data.get('stylist') == 'leon' else 'Ella'
-    she, her = ('She', 'Her') if name == 'Ella' else ('He', 'His')
-    persona = ('warm, sharp, fashion-conscious and slightly Gossip Girl-coded' if name == 'Ella'
+    # A couple gets both of them, styling together: Ella leads her look, Léon his.
+    pair = data.get('stylist') == 'both'
+    name = 'Ella and Léon' if pair else 'Léon' if data.get('stylist') == 'leon' else 'Ella'
+    she, her = ('They', 'Their') if pair else ('She', 'Her') if name == 'Ella' else ('He', 'His')
+    persona = ('a styling duo working together: Ella (warm, sharp, fashion-conscious and slightly Gossip Girl-coded) styles her, '
+               'and Léon (relaxed, confident and warm, he calls people "mate") styles him; they write as one "we"' if pair
+               else 'warm, sharp, fashion-conscious and slightly Gossip Girl-coded' if name == 'Ella'
                else 'relaxed, confident, warm and fashion-conscious, and he calls people "mate"')
+    speaks = 'speak' if pair else 'speaks'
     clip = lambda v, n: ' '.join(str(v or '').split())[:n]
     who_label = {'men': 'a man', 'couple': 'a couple: two coordinated looks, one for her and one for him'}.get(gender, 'a woman')
     country_name = clip(data.get('country_name') or data.get('country'), 40)
@@ -1316,7 +1321,7 @@ Never settle for an outfit simply because every individual item technically matc
 
 {name} is {persona}.
 
-{she} speaks like a fashionable personal stylist who genuinely understands the user's taste.
+{she} {speaks} like a fashionable personal stylist who genuinely understands the user's taste.
 
 {her} writing is:
 

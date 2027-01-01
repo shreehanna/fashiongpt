@@ -498,6 +498,11 @@ body {
 .gen-scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform-origin: 28% 40%;
   animation: scene-drift 10s ease-in-out infinite alternate; }
 .gen-scene-pic { display: none; }
+/* a couple: both closets, Ella's on the left and Léon's on the right (on phones, one above the other) */
+.gen-scene .gs-b, .gen-scene-pic .gs-b { display: none; }
+.gen-scene.is-duo:not([hidden]) { display: flex; gap: 2px; background: rgb(var(--night)); }
+.gen-scene.is-duo img { flex: 1 1 50%; width: 50%; min-width: 0; }
+.gen-scene.is-duo .gs-b { display: block; }
 /* phones and other tall screens: nothing cut off. The whole picture runs edge to edge, its top and bottom melting
    into a soft, dimmed copy of the same scene that fills the page, with the words just under it */
 @media (max-aspect-ratio: 1/1) {
@@ -507,6 +512,9 @@ body {
   #screen-generating.has-scene { justify-content: center; padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
   #screen-generating .gen-scene-pic { display: block; width: 100vw; max-width: none; margin-bottom: 20px; }
   #screen-generating .gen-scene-pic[hidden] { display: none; }
+  .gen-scene.is-duo img { flex: 1 1 100%; width: 100%; object-position: center !important; }
+  .gen-scene.is-duo .gs-b { display: none; }
+  .gen-scene-pic.is-duo .gs-b { display: block; margin-top: 4px; }
   .gen-scene-pic img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 744;
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%);
             mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%); }
@@ -2793,8 +2801,8 @@ html.pick-world #screen-world { display: flex; }
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-generating" class="screen">
   <div class="gen-fairy"><div class="rig rig-ella" id="gen-rig-ella" role="img" aria-label="Ella"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div><div class="rig rig-leon" id="gen-rig-leon" role="img" aria-label="Léon" hidden><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div></div>
-  <div class="gen-scene" id="gen-scene" hidden><img alt="Ella in her closet, pulling pieces for your look" decoding="async"></div>
-  <div class="gen-scene-pic" id="gen-scene-pic" hidden><img alt="" decoding="async"></div>
+  <div class="gen-scene" id="gen-scene" hidden><img alt="Ella in her closet, pulling pieces for your look" decoding="async"><img class="gs-b" alt="Léon in his closet, pulling pieces for your look" decoding="async"></div>
+  <div class="gen-scene-pic" id="gen-scene-pic" hidden><img alt="" decoding="async"><img class="gs-b" alt="" decoding="async"></div>
   <h2 class="gen-title" id="gen-title">Ella is working her magic</h2>
   <p class="gen-sub" id="gen-message">Building your look for <span id="gen-occasion-label"></span>…</p>
   <div class="gen-dots mt16"><span></span><span></span><span></span></div>
@@ -3666,9 +3674,9 @@ function goTo(screenId) {
   try { skyRun(screenId === 'screen-landing'); sideRun(); } catch (e) {}
   if (screenId === 'screen-landing' || screenId === 'screen-who') updateLooksMeter();
   if (screenId === 'screen-generating') {
-    const leon = activeStylist === 'leon';
+    const leon = activeStylist === 'leon', both = activeStylist === 'both';
     document.getElementById('gen-rig-ella').hidden = leon;
-    document.getElementById('gen-rig-leon').hidden = !leon;
+    document.getElementById('gen-rig-leon').hidden = !leon && !both;
     // the stylist, from their own closet, in a world that has their closet scene: the scene instead of their standing figure
     const scene = hasClosetScene(activeStylist) && state.source !== 'mine';
     if (scene) primeClosetScene(activeStylist);
@@ -3676,8 +3684,9 @@ function goTo(screenId) {
     document.getElementById('gen-scene-pic').hidden = !scene;
     document.getElementById('screen-generating').classList.toggle('has-scene', scene);
     document.querySelector('#screen-generating .gen-fairy').style.display = scene ? 'none' : '';
-    document.getElementById('gen-title').textContent = scene ? (leon ? 'Léon is digging through his closet' : 'Ella is digging through her closet')
-      : (leon ? 'Léon is on it' : 'Ella is working her magic');
+    document.getElementById('gen-title').textContent = scene
+      ? (both ? 'Ella & Léon are digging through their closets' : leon ? 'Léon is digging through his closet' : 'Ella is digging through her closet')
+      : (both ? 'Ella & Léon are on it' : leon ? 'Léon is on it' : 'Ella is working her magic');
     const lines = LOADING_LINES[activeStylist] || LOADING_LINES.ella;
     stylistSpeak(lines[Math.floor(Math.random() * lines.length)]);
   }
@@ -3686,17 +3695,42 @@ function goToLanding() { goTo('screen-landing'); }
 // fetched only in Y2K, ahead of the first look, so it's already there when the loading screen opens
 // Ella and Léon in their closets, one scene each per world. Fetched only for the world they're in,
 // ahead of the first look, so it's already there when the loading screen opens.
+const SCENE_FOCUS = { fairytale: { ella: 0.5, leon: 0.6 }, y2k: { ella: 0.26, leon: 0.28 }, clean: { ella: 0.27, leon: 0.29 },
+                      oldmoney: { ella: 0.31, leon: 0.27 }, grunge: { ella: 0.29, leon: 0.27 } };
 const CLOSET_SCENES = { fairytale: ['ella', 'leon'], y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
-function hasClosetScene(who) { return (CLOSET_SCENES[getWorld()] || []).includes(who); }
+function hasClosetScene(who) {
+  if (who === 'both') return hasClosetScene('ella') && hasClosetScene('leon');
+  return (CLOSET_SCENES[getWorld()] || []).includes(who);
+}
 function primeClosetScene(who) {
   who = who || activeStylist;
-  const sc = document.getElementById('gen-scene'), im = sc && sc.querySelector('img'), w = getWorld();
+  if (document.documentElement.classList.contains('pick-world')) return;   // no world yet: nothing to fetch
+  const duo = who === 'both';
+  document.getElementById('gen-scene').classList.toggle('is-duo', duo);
+  document.getElementById('gen-scene-pic').classList.toggle('is-duo', duo);
+  if (duo) {
+    if (!hasClosetScene('both')) return;
+    const w = getWorld(), v = Math.min(1, (innerWidth / 2) / innerHeight / (1280 / 744));   // how much of each picture a half shows
+    [['ella', '#gen-scene img:not(.gs-b)', '#gen-scene-pic img:not(.gs-b)'], ['leon', '#gen-scene .gs-b', '#gen-scene-pic .gs-b']].forEach(([p, a, b]) => {
+      const want = `/art/${p}-${w}-closet.webp?v=2`, fx = (SCENE_FOCUS[w] || {})[p] || 0.3;
+      const x = v >= 1 ? 50 : Math.round(100 * Math.max(0, Math.min(1, (fx - v / 2) / (1 - v))));
+      for (const sel of [a, b]) {
+        const im = document.querySelector(sel);
+        if (im && im.getAttribute('src') !== want) im.src = want;
+      }
+      document.querySelector(a).style.objectPosition = `${x}% center`;
+    });
+    document.querySelector('#gen-scene img:not(.gs-b)').alt = 'Ella in her closet, pulling pieces for your look';
+    return;
+  }
+  document.querySelector('#gen-scene img:not(.gs-b)').style.objectPosition = '';
+  const sc = document.getElementById('gen-scene'), im = sc && sc.querySelector('img:not(.gs-b)'), w = getWorld();
   if (!im || !hasClosetScene(who)) return;
   sc.dataset.who = who;
   im.alt = who === 'leon' ? 'Léon in his closet, pulling pieces for your look' : 'Ella in her closet, pulling pieces for your look';
   const want = `/art/${who}-${w}-closet.webp?v=2`;
   if (im.getAttribute('src') !== want) im.src = want;
-  const pic = document.querySelector('#gen-scene-pic img');         // the phone's whole-picture copy (same file, fetched once)
+  const pic = document.querySelector('#gen-scene-pic img:not(.gs-b)');   // the phone's whole-picture copy (same file, fetched once)
   if (pic && pic.getAttribute('src') !== want) pic.src = want;
 }
 // After the front page: who we're styling, where they shop, which stylist. Always asked before a styling
@@ -3730,7 +3764,7 @@ function featureTap(el, key) {
 function askSource(label, next) {
   sourceNext = next;
   document.getElementById('source-for').textContent = label;
-  document.getElementById('source-ella-name').textContent = `${activeStylist === 'leon' ? 'Léon' : 'Ella'}’s closet`;
+  document.getElementById('source-ella-name').textContent = activeStylist === 'both' ? 'Ella & Léon’s closets' : `${stylistName()}’s closet`;
   const n = namedCloset().length;
   document.getElementById('source-mine-sub').textContent = n >= 3 ? `Only clothes you already own · ${n} pieces`
     : `Add ${n ? 3 - n + ' more' : 'a few things you own'} first: Ella needs at least 3`;
@@ -4737,7 +4771,8 @@ function leaveOut(card) {
   note.appendChild(show);
 }
 function stylistName() {
-  return (window._activeStylist || 'ella') === 'leon' ? 'Léon' : 'Ella';
+  const w = window._activeStylist || 'ella';
+  return w === 'both' ? 'Ella & Léon' : w === 'leon' ? 'Léon' : 'Ella';
 }
 // The pieces still in the look: everything but what was left out for having no real product
 function shownPieces(items) {
@@ -5127,7 +5162,7 @@ async function shareAsImage() {
   ctx.fillStyle = FG3;
   ctx.font = '500 10px Jost, Futura, system-ui, sans-serif';
   ctx.letterSpacing = '1.4px';
-  ctx.fillText((window._activeStylist||'ella')==='leon' ? 'E&L · LÉON\'S PICK' : 'E&L · ELLA\'S PICK', 24, 26);
+  ctx.fillText('E&L · ' + stylistName().toUpperCase() + '\'S PICK', 24, 26);
 
   // Look name
   ctx.fillStyle = FG;
@@ -5186,7 +5221,7 @@ async function shareAsImage() {
   ctx.fillText(siteHost(), 24, fy + 30);
   ctx.fillStyle = ACC;
   ctx.font = '400 10px Jost, Futura, system-ui, sans-serif';
-  const by = '✦ Styled by ' + ((window._activeStylist||'ella')==='leon' ? 'Léon' : 'Ella');
+  const by = '✦ Styled by ' + stylistName();
   ctx.fillText(by, W - 24 - ctx.measureText(by).width, fy + 30);
 
   // Download
@@ -6127,29 +6162,31 @@ async function generateOutfitFromState() {
 
 // ── Stylists ──
 let activeStylist = 'ella';
-// Ella styles women, Léon men, unless they've tapped a stylist themselves (that choice is kept in el_stylist)
-function defaultStylist() { return state.gender === 'men' ? 'leon' : 'ella'; }
+// Ella styles women, Léon men, and a couple gets both of them, unless they've tapped a stylist themselves (kept in el_stylist)
+function defaultStylist() { return state.gender === 'men' ? 'leon' : state.gender === 'couple' ? 'both' : 'ella'; }
 
 function chooseStylist(name) {
+  // a couple can go back to both: tapping the one they've already got alone brings the other back
+  if (state.gender === 'couple' && activeStylist === name) name = 'both';
   applyStylist(name);
   lsSet('el_stylist', name);
-  skyGreet(name);
+  if (name !== 'both') skyGreet(name);
 }
 // the picker, the labels and the active stylist, without the hello (used when the page opens)
 function applyStylist(name) {
-  name = name === 'leon' ? 'leon' : 'ella';
+  name = name === 'leon' || name === 'both' ? name : 'ella';
   activeStylist = name;
   document.querySelectorAll('.st-pick').forEach(b => {
-    const on = b.dataset.who === name;
+    const on = name === 'both' || b.dataset.who === name;
     b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
   });
   window._activeStylist = name;
   if (typeof primeClosetScene === 'function') primeClosetScene(name);   // their closet scene is ready before the first look
-  if (window.side && side.els) Object.entries(side.els).forEach(([w, el]) => el.classList.toggle('is-picked', w === name));
-  const who = name === 'ella' ? 'Ella' : 'Léon';
+  if (window.side && side.els) Object.entries(side.els).forEach(([w, el]) => el.classList.toggle('is-picked', name === 'both' || w === name));
+  const who = stylistName(), me = name === 'both' ? 'us' : 'me';
   const sn = document.getElementById('start-name');
-  if (sn) sn.textContent = `Let ${who} style me`;
-  document.getElementById('final-style-btn').textContent = `✦ Let ${who} style me`;
+  if (sn) sn.textContent = `Let ${who} style ${me}`;
+  document.getElementById('final-style-btn').textContent = `✦ Let ${who} style ${me}`;
 }
 
 // ── Stylist flights ──────────────────────────────────────────────
@@ -6441,7 +6478,7 @@ function sideRun() {
     el.style.setProperty('--sh', h + 'px');
     const lx = Math.max(-OFF * w, Math.min((col.left - w) / 2, col.left - margin - w));      // Ella: centred in her side, or nudged out
     el.style.left = Math.round(who === 'ella' ? lx : innerWidth - lx - w) + 'px';
-    el.classList.toggle('is-picked', activeStylist === who);
+    el.classList.toggle('is-picked', activeStylist === who || activeStylist === 'both');
   }
   document.documentElement.classList.add('side-on');      // the small pair by the name steps aside
 }
@@ -6649,7 +6686,7 @@ function shortNote(text) {
 // Kept as a no-op so every place that "says" a line still works. JARVIS keeps his own voice (jvuSay).
 async function stylistSpeak() {}
 
-function stylistName() { return activeStylist === 'leon' ? 'Léon' : 'Ella'; }
+function stylistName() { return activeStylist === 'both' ? 'Ella & Léon' : activeStylist === 'leon' ? 'Léon' : 'Ella'; }
 
 // Close voice overlay on outside click
 document.getElementById('voice-overlay').addEventListener('click', function(e) {
@@ -7908,7 +7945,7 @@ function renderDailyForm() {
   box.innerHTML = '';
   if (state.source !== 'mine') {      // from Ella's closet: new pieces for today, nothing of theirs needed
     const t = document.createElement('span'); t.className = 'muted';
-    t.textContent = `${activeStylist === 'leon' ? 'Léon' : 'Ella'} picks new pieces for today. Pick My closet on the front page to use your own clothes.`;
+    t.textContent = `${stylistName()} ${activeStylist === 'both' ? 'pick' : 'picks'} new pieces for today. Pick My closet on the front page to use your own clothes.`;
     box.appendChild(t);
     document.getElementById('daily-go').disabled = false;
     return;
@@ -8778,7 +8815,7 @@ const ABILITIES = [
   ]],
 ];
 function openAbilities() {
-  const who = activeStylist === 'leon' ? 'Léon' : 'Ella';
+  const who = stylistName();
   document.getElementById('can-title').textContent = `What ${who} can do ✦`;
   document.getElementById('can-intro').textContent = 'Two stylists, Ella and Léon, for women, men and couples. Tap anything to try it.';
   const list = document.getElementById('can-list');
