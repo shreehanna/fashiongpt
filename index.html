@@ -3942,7 +3942,6 @@ function filterCelebCategory(cat, btn) {
 }
 
 // ── Gender / Couple ──
-var stylistBooted = false;
 function selectGender(g) {
   if (!['women', 'men', 'couple'].includes(g)) g = 'women';
   state.gender = g;
@@ -3951,8 +3950,6 @@ function selectGender(g) {
     if (btn) { btn.classList.toggle('selected', id === g); btn.setAttribute('aria-checked', id === g ? 'true' : 'false'); }
   });
   try { localStorage.setItem('el_gender', g); } catch (e) {}
-  // until they pick a stylist themselves, styling a man means Léon, a woman (or a couple) Ella
-  if (stylistBooted && !lsGet('el_stylist', '')) applyStylist(defaultStylist());
   // Nudge celeb tab to match if Men is selected
   if (g === 'men') {
     const menBtn = document.querySelector('#celeb-category-tabs .detail-chip:nth-child(4)');
@@ -6171,12 +6168,11 @@ async function generateOutfitFromState() {
 
 // ── Stylists ──
 let activeStylist = 'ella';
-// Ella styles women, Léon men, and a couple gets both of them, unless they've tapped a stylist themselves (kept in el_stylist)
-function defaultStylist() { return state.gender === 'men' ? 'leon' : state.gender === 'couple' ? 'both' : 'ella'; }
+// Anyone, women, men or a couple, can have either stylist: Ella until they pick (their pick is kept in el_stylist).
+// ('both' still works underneath, for the couple closet scenes, but nothing picks it for now.)
+function defaultStylist() { return 'ella'; }
 
 function chooseStylist(name) {
-  // a couple can go back to both: tapping the one they've already got alone brings the other back
-  if (state.gender === 'couple' && activeStylist === name) name = 'both';
   applyStylist(name);
   lsSet('el_stylist', name);
   if (name !== 'both') skyGreet(name);
@@ -10002,8 +9998,7 @@ function cycleTheme() { openWorlds(); }
 renderThemePill();
 renderTodayRow();
 renderInstallBanner();
-applyStylist(lsGet('el_stylist', '') || defaultStylist());
-stylistBooted = true;
+applyStylist(lsGet('el_stylist', '') === 'leon' ? 'leon' : defaultStylist());
 if (document.documentElement.classList.contains('pick-world')) openWorlds();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => sideRun()); else sideRun();
 requestAnimationFrame(() => skyRun(document.getElementById('screen-landing').classList.contains('active')));
