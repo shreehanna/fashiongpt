@@ -497,13 +497,27 @@ body {
 .gen-scene[hidden] { display: none; }
 .gen-scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform-origin: 28% 40%;
   animation: scene-drift 10s ease-in-out infinite alternate; }
-@media (max-aspect-ratio: 1/1) { .gen-scene img { object-position: var(--scene-x, 20%) center; } }   /* phones: framed on Ella */
+.gen-scene-pic { display: none; }
+/* phones and other tall screens: nothing cut off. The whole picture runs edge to edge, its top and bottom melting
+   into a soft, dimmed copy of the same scene that fills the page, with the words just under it */
+@media (max-aspect-ratio: 1/1) {
+  #screen-generating .gen-scene { inset: -48px; max-width: none; }
+  .gen-scene img { object-position: var(--scene-x, 20%) center; filter: blur(22px) brightness(0.5) saturate(1.2); animation-duration: 16s; }
+  .gen-scene::after { background: linear-gradient(180deg, rgba(var(--night),0.15), rgba(var(--night),0.35)); }
+  #screen-generating.has-scene { justify-content: center; padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+  #screen-generating .gen-scene-pic { display: block; width: 100vw; max-width: none; margin-bottom: 20px; }
+  #screen-generating .gen-scene-pic[hidden] { display: none; }
+  .gen-scene-pic img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 744;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+            mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%); }
+}
 :root[data-world="y2k"] .gen-scene { --scene-x: 14%; }
 :root[data-world="oldmoney"] .gen-scene { --scene-x: 23%; }
 :root[data-world="grunge"] .gen-scene { --scene-x: 21%; }
 :root[data-world="clean"] .gen-scene { --scene-x: 20%; }
 :root[data-world="fairytale"] .gen-scene { --scene-x: 51%; }
 :root[data-world="fairytale"] .gen-scene img { transform-origin: 48% 32%; }   /* Fairytale Ella flies mid-aisle, reaching for the dress */
+:root[data-world="fairytale"] #gen-scene[data-who="leon"] img { transform-origin: 66% 30%; }   /* Léon flies to the right, at the trousers */
 #gen-scene[data-who="leon"] { --scene-x: 22%; }   /* Léon stands in the same spot in all four, with the koala beside him */
 .gen-scene::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(var(--night),0.3) 0%, rgba(var(--night),0) 22%, rgba(var(--night),0) 52%, rgba(var(--night),0.88) 100%); }
@@ -1366,17 +1380,17 @@ body::after {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 250;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: min(520px, calc(100% - 32px));
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
-  padding: 10px 8px 10px 14px; border-radius: 14px; background: var(--ink-deep); color: rgb(var(--mist));
+  padding: 10px 8px 10px 14px; border-radius: 14px; background: var(--dark-solid); color: #F6F0F4;
   box-shadow: 0 12px 32px rgba(0,0,0,0.28); font: 13px/1.4 var(--sans); text-shadow: none;
 }
 .owner-alert[hidden], body:has(.pro-overlay.active) .owner-alert { display: none; }
 .owner-alert .oa-text { flex: 1 1 210px; min-width: 0; }
 .owner-alert .oa-text b { font-weight: 600; }
 .owner-alert a, .owner-alert button {
-  background: none; border: none; padding: 6px; cursor: pointer; color: #E6C98F;
+  background: none; border: none; padding: 6px; cursor: pointer; color: var(--gold-soft, #E6C98F);
   font: 600 12px var(--sans); letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 3px;
 }
-.owner-alert .oa-x { color: var(--on-ink); text-decoration: none; font-size: 17px; line-height: 1; padding: 4px 8px; }
+.owner-alert .oa-x { color: #F6F0F4; text-decoration: none; font-size: 17px; line-height: 1; padding: 4px 8px; }
 .owner-health { margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(var(--metal),0.35); text-align: left; }
 .owner-health[hidden] { display: none !important; }
 .oh-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -2774,6 +2788,7 @@ html.pick-world #screen-world { display: flex; }
 <div id="screen-generating" class="screen">
   <div class="gen-fairy"><div class="rig rig-ella" id="gen-rig-ella" role="img" aria-label="Ella"><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div><div class="rig rig-leon" id="gen-rig-leon" role="img" aria-label="Léon" hidden><div class="wing wing-l"></div><div class="wing wing-r"></div><div class="rig-body"></div></div></div>
   <div class="gen-scene" id="gen-scene" hidden><img alt="Ella in her closet, pulling pieces for your look" decoding="async"></div>
+  <div class="gen-scene-pic" id="gen-scene-pic" hidden><img alt="" decoding="async"></div>
   <h2 class="gen-title" id="gen-title">Ella is working her magic</h2>
   <p class="gen-sub" id="gen-message">Building your look for <span id="gen-occasion-label"></span>…</p>
   <div class="gen-dots mt16"><span></span><span></span><span></span></div>
@@ -3652,6 +3667,7 @@ function goTo(screenId) {
     const scene = hasClosetScene(activeStylist) && state.source !== 'mine';
     if (scene) primeClosetScene(activeStylist);
     document.getElementById('gen-scene').hidden = !scene;
+    document.getElementById('gen-scene-pic').hidden = !scene;
     document.getElementById('screen-generating').classList.toggle('has-scene', scene);
     document.querySelector('#screen-generating .gen-fairy').style.display = scene ? 'none' : '';
     document.getElementById('gen-title').textContent = scene ? (leon ? 'Léon is digging through his closet' : 'Ella is digging through her closet')
@@ -3662,9 +3678,9 @@ function goTo(screenId) {
 }
 function goToLanding() { goTo('screen-landing'); }
 // fetched only in Y2K, ahead of the first look, so it's already there when the loading screen opens
-// Ella in her closet, one scene per world (Fairytale Léon keeps his flying figure). Fetched only for the world they're in,
+// Ella and Léon in their closets, one scene each per world. Fetched only for the world they're in,
 // ahead of the first look, so it's already there when the loading screen opens.
-const CLOSET_SCENES = { fairytale: ['ella'], y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
+const CLOSET_SCENES = { fairytale: ['ella', 'leon'], y2k: ['ella', 'leon'], clean: ['ella', 'leon'], oldmoney: ['ella', 'leon'], grunge: ['ella', 'leon'] };
 function hasClosetScene(who) { return (CLOSET_SCENES[getWorld()] || []).includes(who); }
 function primeClosetScene(who) {
   who = who || activeStylist;
@@ -3674,6 +3690,8 @@ function primeClosetScene(who) {
   im.alt = who === 'leon' ? 'Léon in his closet, pulling pieces for your look' : 'Ella in her closet, pulling pieces for your look';
   const want = `/art/${who}-${w}-closet.webp?v=2`;
   if (im.getAttribute('src') !== want) im.src = want;
+  const pic = document.querySelector('#gen-scene-pic img');         // the phone's whole-picture copy (same file, fetched once)
+  if (pic && pic.getAttribute('src') !== want) pic.src = want;
 }
 // After the front page: who we're styling, where they shop, which stylist. Always asked before a styling
 // session; for every other feature only the first time (then remembered, and changeable here any time).
